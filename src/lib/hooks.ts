@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, type RefObject } from "react";
 
 /**
  * Custom hook to detect when an element enters the viewport using IntersectionObserver.
@@ -39,5 +39,60 @@ export function useIntersectionObserver(options: IntersectionObserverInit = { th
   }, [options]);
 
   return { targetRef, isVisible };
+}
+
+/**
+ * Invokes `onOutsideClick` when a mousedown event occurs outside `ref.current` while `enabled` is true.
+ */
+export function useClickOutside(
+  ref: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onOutsideClick: () => void,
+  ignoreRefs?: ReadonlyArray<RefObject<HTMLElement | null>>,
+) {
+  useEffect(() => {
+    if (!enabled) return;
+
+    function handleMouseDown(event: MouseEvent) {
+      const target = event.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (ignoreRefs?.some((r) => r.current?.contains(target))) return;
+      if (ref.current) {
+        onOutsideClick();
+      }
+    }
+
+    window.addEventListener("mousedown", handleMouseDown);
+    return () => window.removeEventListener("mousedown", handleMouseDown);
+  }, [ref, enabled, onOutsideClick, ignoreRefs]);
+}
+
+/**
+ * Manages a single auto-dismissing timer with automatic clear-on-retrigger and unmount cleanup.
+ */
+export function useAutoDismissTimer() {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clear = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const schedule = useCallback(
+    (callback: () => void, delayMs: number) => {
+      clear();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        callback();
+      }, delayMs);
+    },
+    [clear],
+  );
+
+  useEffect(() => clear, [clear]);
+
+  return { schedule, clear };
 }
 
