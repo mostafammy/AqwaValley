@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { reportArtifact, reportJob } from "~/server/db/schema";
 
 export const reportTypeValues = [
   "user_activity",
@@ -103,3 +104,23 @@ export type ExportResult = {
   payload: Buffer;
   outputHash: string;
 };
+
+export type ReportJobRow = typeof reportJob.$inferSelect;
+export type ReportJobStatus = ReportJobRow["status"];
+export type ReportArtifactRow = typeof reportArtifact.$inferSelect;
+
+const snapshotFormatsSchema = z
+  .object({
+    requestedFormats: z.array(z.enum(reportFormatValues)).optional(),
+  })
+  .passthrough();
+
+export function extractRequestedFormats(
+  snapshotMetadata: unknown,
+): ReportFormat[] {
+  const parsed = snapshotFormatsSchema.safeParse(snapshotMetadata ?? {});
+  if (parsed.success && parsed.data.requestedFormats?.length) {
+    return parsed.data.requestedFormats;
+  }
+  return ["pdf"];
+}
