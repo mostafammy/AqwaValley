@@ -1,26 +1,18 @@
 "use client";
 
 import { memo, useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  Droplets,
-  Leaf,
-  Lock,
-  Sprout,
-  Target,
-  TrendingUp,
-} from "lucide-react";
 import { motion } from "framer-motion";
-import { tapFeedback } from "~/lib/motion";
-import { Skeleton } from "~/app/_components/UI/Skeleton";
+import { Calendar, Droplets, Leaf, Sprout, Target } from "lucide-react";
+import { useRouter } from "next/navigation";
+
 import {
-  CROP_TARGET_MOISTURE,
-  computeExpectedHarvest,
   formatDateLocal,
   type CropType,
   type GrowthStage,
 } from "~/lib/crop-profile";
+import { tapFeedback } from "~/lib/motion";
+import { buildCropProfileViewModel } from "./crop-profile-view-model";
+import { SystemInfoCard } from "./SystemInfoCard";
 
 type CropProfile = {
   id: string;
@@ -86,35 +78,22 @@ function CropProfileFormImpl({
     profile?.plantedDate ? formatDateLocal(new Date(profile.plantedDate)) : "",
   );
 
-  const targetMoisture = useMemo(
-    () => CROP_TARGET_MOISTURE[cropType] ?? CROP_TARGET_MOISTURE.other,
-    [cropType],
+  const {
+    targetMoisture,
+    expectedHarvestDate,
+    daysUntilHarvest,
+    moistureStatus,
+  } = useMemo(
+    () =>
+      buildCropProfileViewModel({
+        cropType,
+        growthStage,
+        plantedDate,
+        growthStages,
+        currentMoisturePct: liveSoil.currentMoisturePct,
+      }),
+    [cropType, growthStage, plantedDate, growthStages, liveSoil.currentMoisturePct],
   );
-
-  const expectedHarvestDate = useMemo(
-    () => {
-      const stageDurations: Partial<Record<GrowthStage, number>> = {};
-      for (const s of growthStages) {
-        if (s.estDurationDays != null) {
-          stageDurations[s.stage as GrowthStage] = s.estDurationDays;
-        }
-      }
-      return computeExpectedHarvest(plantedDate, growthStage, stageDurations);
-    },
-    [plantedDate, growthStage, growthStages],
-  );
-
-  const moistureDelta = useMemo(() => {
-    if (liveSoil.currentMoisturePct === null) return null;
-    return liveSoil.currentMoisturePct - targetMoisture.target;
-  }, [liveSoil.currentMoisturePct, targetMoisture.target]);
-
-  const moistureStatus = useMemo(() => {
-    if (moistureDelta === null) return { label: "غير متوفر", tone: "muted" as const };
-    if (moistureDelta < -10) return { label: "تحتاج ري", tone: "danger" as const };
-    if (moistureDelta > 10) return { label: "رطوبة مرتفعة", tone: "warn" as const };
-    return { label: "ضمن المعدل", tone: "ok" as const };
-  }, [moistureDelta]);
 
   const handleSubmit = () => {
     setError(null);
@@ -148,7 +127,6 @@ function CropProfileFormImpl({
 
   return (
     <div className="space-y-6">
-      {/* ── Editable inputs ─────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -169,7 +147,6 @@ function CropProfileFormImpl({
         </div>
 
         <div className="space-y-6 md:space-y-8">
-          {/* Crop Type */}
           <fieldset>
             <legend className="mb-3 block text-xs font-semibold text-slate-500">
               نوع المحصول
@@ -193,7 +170,6 @@ function CropProfileFormImpl({
             </div>
           </fieldset>
 
-          {/* Growth Stage */}
           <fieldset>
             <legend className="mb-3 block text-xs font-semibold text-slate-500">
               مرحلة النمو الحالية
@@ -224,7 +200,6 @@ function CropProfileFormImpl({
             </div>
           </fieldset>
 
-          {/* Planting date */}
           <div>
             <label className="mb-2 block text-xs font-semibold text-slate-500">
               تاريخ الزراعة
@@ -240,7 +215,6 @@ function CropProfileFormImpl({
             </div>
           </div>
 
-          {/* Messages */}
           {error && (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {error}
@@ -265,7 +239,6 @@ function CropProfileFormImpl({
         </div>
       </motion.div>
 
-      {/* ── System-computed read-only cards ─────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <SystemInfoCard
           icon={<Calendar className="h-5 w-5 text-blue-600" />}
@@ -283,17 +256,9 @@ function CropProfileFormImpl({
                 })
               : "—"}
           </div>
-          {expectedHarvestDate && plantedDate && (
+          {daysUntilHarvest !== null && (
             <div className="mt-1 text-xs text-slate-500">
-              بعد{" "}
-              {Math.max(
-                0,
-                Math.round(
-                  (expectedHarvestDate.getTime() - new Date(plantedDate).getTime()) /
-                    (1000 * 60 * 60 * 24),
-                ),
-              )}{" "}
-              يوماً من الزراعة
+              بعد {daysUntilHarvest} يوماً من الزراعة
             </div>
           )}
         </SystemInfoCard>
@@ -313,15 +278,7 @@ function CropProfileFormImpl({
                 })}`
           }
           loading={false}
-          tone={
-            moistureStatus.tone === "danger"
-              ? "red"
-              : moistureStatus.tone === "warn"
-                ? "amber"
-                : moistureStatus.tone === "ok"
-                  ? "teal"
-                  : "slate"
-          }
+          tone={moistureStatus.cardTone}
           statusBadge={moistureStatus.label}
         >
           <div className="text-2xl font-semibold text-slate-800 tabular-nums">
@@ -351,83 +308,6 @@ function CropProfileFormImpl({
           </div>
         </SystemInfoCard>
       </div>
-    </div>
-  );
-}
-
-function SystemInfoCard({
-  icon,
-  iconBg,
-  label,
-  hint,
-  loading,
-  tone,
-  statusBadge,
-  children,
-}: {
-  icon: React.ReactNode;
-  iconBg: string;
-  label: string;
-  hint: string;
-  loading: boolean;
-  tone?: "red" | "amber" | "teal" | "slate";
-  statusBadge?: string;
-  children: React.ReactNode;
-}) {
-  const toneRing: Record<NonNullable<typeof tone>, string> = {
-    red: "ring-red-100",
-    amber: "ring-amber-100",
-    teal: "ring-teal-100",
-    slate: "ring-slate-100",
-  };
-  const toneText: Record<NonNullable<typeof tone>, string> = {
-    red: "text-red-700",
-    amber: "text-amber-700",
-    teal: "text-teal-700",
-    slate: "text-slate-500",
-  };
-
-  return (
-    <div
-      className={`relative rounded-3xl border border-slate-200 bg-white p-5 shadow-sm ring-1 md:p-6 ${
-        tone ? toneRing[tone] : "ring-transparent"
-      }`}
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
-            {icon}
-          </div>
-          <span className="text-xs font-semibold break-words text-slate-500">{label}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {statusBadge && tone && (
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${toneText[tone]} bg-slate-50`}>
-              {statusBadge}
-            </span>
-          )}
-          <span
-            className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500"
-            title="هذه القيمة محسوبة تلقائياً ولا يمكن تعديلها"
-          >
-            <Lock className="h-2.5 w-2.5" />
-            تلقائي
-          </span>
-        </div>
-      </div>
-
-      {loading ? (
-        <Skeleton className="h-8 w-32 rounded-lg" />
-      ) : (
-        children
-      )}
-
-      {hint && (
-        <div className="mt-3 flex items-start gap-1.5 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
-          <TrendingUp className="h-3 w-3 shrink-0 translate-y-px" />
-          <span>{hint}</span>
-        </div>
-      )}
     </div>
   );
 }
