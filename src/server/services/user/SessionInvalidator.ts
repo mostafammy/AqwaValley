@@ -14,22 +14,26 @@
  */
 
 import { eq } from "drizzle-orm";
-import type { DrizzleDB } from "~/server/db/index";
+import type { DBConnection } from "~/server/db/index";
 import { session } from "~/server/db/schema";
 import type { ISessionInvalidator } from "./interfaces";
 import { logger } from "~/lib/logger";
 
 export class SessionInvalidator implements ISessionInvalidator {
-  constructor(private readonly db: DrizzleDB) {}
+  constructor(private readonly db: DBConnection) {}
 
   /**
    * Revokes ALL active sessions for the given user ID.
    * User is forced to re-login immediately.
    * On next login, roles are re-loaded from DB — the revoked role is gone.
    */
-  async revokeAllSessions(userId: string): Promise<void> {
+  async revokeAllSessions(
+    userId: string,
+    tx?: DBConnection,
+  ): Promise<void> {
+    const conn = tx ?? this.db;
     try {
-      await this.db.delete(session).where(eq(session.userId, userId));
+      await conn.delete(session).where(eq(session.userId, userId));
     } catch (err) {
       // Log and rethrow so callers can observe failures and react (retry/alert).
       logger.error({ err, userId }, "session.invalidator.revoke_failed");
