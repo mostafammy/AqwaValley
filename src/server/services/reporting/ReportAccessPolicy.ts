@@ -8,6 +8,12 @@ import {
 } from "~/server/lib/abac";
 import type { ReportRequestInput } from "./types";
 
+const PRIVILEGED_REPORT_ROLES = new Set(["admin", "auditor"]);
+
+export function isPrivilegedReportRole(actorRoles: readonly string[]): boolean {
+  return actorRoles.some((role) => PRIVILEGED_REPORT_ROLES.has(role));
+}
+
 export class ReportAccessPolicy {
   async assertCanRequest(
     ctx: AuthContext,
@@ -56,9 +62,7 @@ export class ReportAccessPolicy {
     actorRoles: string[];
     requestedBy: string;
   }): void {
-    const isAdminOrAuditor = params.actorRoles.some((role) =>
-      ["admin", "auditor"].includes(role),
-    );
+    const isAdminOrAuditor = isPrivilegedReportRole(params.actorRoles);
 
     if (!isAdminOrAuditor && params.actorId !== params.requestedBy) {
       throw new TRPCError({
