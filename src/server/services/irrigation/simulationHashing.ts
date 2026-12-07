@@ -50,6 +50,12 @@ export function canonicalJsonString(value: unknown): string {
   return JSON.stringify(normalize(value));
 }
 
+export function toCanonicalJsonObject(
+  value: Record<string, unknown>,
+): Record<string, unknown> {
+  return normalize(value) as Record<string, unknown>;
+}
+
 export function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
