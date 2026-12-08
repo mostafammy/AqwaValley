@@ -21,7 +21,7 @@ import {
 import { Skeleton } from "~/app/_components/UI/Skeleton";
 import { tapFeedback } from "~/lib/motion";
 import { cn } from "~/lib/utils";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import { CustomSelect } from "./CustomSelect";
 import {
   formatReportDate,
@@ -49,19 +49,26 @@ const STATUS_FILTER_OPTIONS: ReadonlyArray<{
 
 export function ReportsTable({
   onViewReport,
+  initialData,
 }: {
   onViewReport: (jobId: string) => void;
+  initialData?: RouterOutputs["reports"]["listJobs"];
 }) {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<ReportStatus | "all">("all");
   const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
   const [openingJobId, setOpeningJobId] = useState<string | null>(null);
 
-  const { data, isLoading, error } = api.reports.listJobs.useQuery({
-    page,
-    pageSize: REPORTS_PAGE_SIZE,
-    status: statusFilter === "all" ? undefined : statusFilter,
-  });
+  const { data, isLoading, error } = api.reports.listJobs.useQuery(
+    {
+      page,
+      pageSize: REPORTS_PAGE_SIZE,
+      status: statusFilter === "all" ? undefined : statusFilter,
+    },
+    {
+      initialData: page === 1 && statusFilter === "all" ? initialData : undefined,
+    },
+  );
 
   const deleteMutation = useDeleteReportJob({
     onSuccess: () => setDeletingJobId(null),
