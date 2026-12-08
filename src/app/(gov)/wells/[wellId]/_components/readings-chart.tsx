@@ -42,6 +42,22 @@ const SENSOR_TYPES: { key: SensorType; label: string; icon: React.ReactNode }[] 
   { key: "temperature", label: "الحرارة", icon: <Thermometer size={14} /> },
 ];
 
+const UNIT_LABELS: Record<string, string> = {
+  meters: "متر",
+  bar: "بار",
+  celsius: "°م",
+  m3_per_hour: "م³/س",
+  percent: "%",
+};
+
+const DEFAULT_SENSOR_UNIT: Record<SensorType, string> = {
+  water_level: "متر",
+  pressure: "بار",
+  flow_rate: "م³/س",
+  humidity: "%",
+  temperature: "°م",
+};
+
 export function ReadingsChart({ wellId, depthM, currentValue, thresholds }: ReadingsChartProps) {
   const { targetRef, isVisible } = useIntersectionObserver();
   const [activeRange, setActiveRange] = useState<RangeKey>("1w");
@@ -57,7 +73,10 @@ export function ReadingsChart({ wellId, depthM, currentValue, thresholds }: Read
 
   const rows = data?.rows ?? [];
   const comparisonRows = data?.comparisonRows ?? [];
-  const unit = rows[0]?.unit ?? (activeSensor === "water_level" ? "متر" : "");
+  const rawUnit = rows[0]?.unit;
+  const unit = rawUnit
+    ? (UNIT_LABELS[rawUnit] ?? rawUnit)
+    : DEFAULT_SENSOR_UNIT[activeSensor];
 
   // Merge current and comparison data for Recharts if comparing
   const mergedData = rows.map((r, i) => {
