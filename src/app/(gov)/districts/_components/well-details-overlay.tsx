@@ -1,8 +1,22 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Droplets, Activity, TrendingDown } from "lucide-react";
 import { type WellWithAlerts } from "./districts-client";
 import { useEffect } from "react";
-import {ReadingsChart} from "~/app/(gov)/wells/[wellId]/_components/readings-chart";
+import { Skeleton } from "~/app/_components/UI/Skeleton";
+
+const ReadingsChart = dynamic(
+  () =>
+    import("~/app/(gov)/wells/[wellId]/_components/readings-chart").then(
+      (m) => m.ReadingsChart,
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56 w-full rounded-xl" />,
+  },
+);
 
 interface WellDetailsOverlayProps {
   well: WellWithAlerts | null;
