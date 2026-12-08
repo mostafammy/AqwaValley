@@ -17,7 +17,7 @@ import { AiRecommendationCard } from "./_components/AiRecommendationCard";
 import { KpiCards } from "./_components/KpiCards";
 import { QuotaBarCard } from "./_components/QuotaBarCard";
 import { SoilHumidityCard } from "./_components/SoilHumidityCard";
-import { WeeklyTrendCard } from "./_components/WeeklyTrendCard";
+import { WeeklyTrendCard } from "./_components/WeeklyTrendCardDynamic";
 import {
   StaggerContainer,
   StaggerItem,
@@ -40,6 +40,8 @@ async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
+
+export const dynamic = "force-dynamic";
 
 export default async function FarmDashboardPage() {
   const session = await getSession();
