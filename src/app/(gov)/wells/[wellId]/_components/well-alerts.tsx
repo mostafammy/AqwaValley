@@ -2,7 +2,11 @@ import { db } from "~/server/db";
 import { alerts, well } from "~/server/db/schema";
 import { eq, desc, isNull, and } from "drizzle-orm";
 import { Badge } from "~/app/_components/UI/Badge";
-import { alertSeverityVariant, alertSeverityLabel } from "~/lib/utils";
+import {
+  alertSeverityVariant,
+  alertSeverityLabel,
+  formatAlertMessage,
+} from "~/lib/utils";
 
 const SEVERITY_ICONS: Record<string, { icon: string; color: string }> = {
   critical: { icon: "●", color: "#ef4444" },
@@ -62,7 +66,7 @@ export async function WellAlerts({ wellId }: { wellId: string }) {
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold line-clamp-2">
-                  {alert.message}
+                  {formatAlertMessage(alert.message)}
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
                   {new Date(alert.createdAt).toLocaleString("ar-EG")}
