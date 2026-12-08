@@ -219,8 +219,10 @@ export function resolveInitialSelection(
   hash: string,
 ): { selectedDistrictKey: string; expandedWellId: string | null } {
   const fallbackKey = districts[0]?.dbId ?? "all";
+  const trimmedQuery = queryDistrict?.trim();
+  const trimmedHash = hash.replace(/^#/, "").trim();
   const candidate =
-    queryDistrict?.trim() || hash.replace(/^#/, "").trim() || "";
+    trimmedQuery && trimmedQuery.length > 0 ? trimmedQuery : trimmedHash;
 
   let selectedDistrictKey = fallbackKey;
   if (candidate === "all") {

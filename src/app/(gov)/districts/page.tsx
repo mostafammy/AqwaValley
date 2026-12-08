@@ -153,12 +153,23 @@ export default function DistrictsPage() {
 
       <Suspense
         fallback={
-          <div className="space-y-4">
-            <Skeleton className="h-4 w-40 rounded-md" />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-48 rounded-2xl" />
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 rounded-[18px]" />
               ))}
+            </div>
+            <div className="flex flex-col gap-5 md:flex-row">
+              <div className="w-full space-y-2.5 md:w-[30%] md:max-w-[360px]">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 rounded-[18px]" />
+                ))}
+              </div>
+              <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-44 rounded-[18px]" />
+                ))}
+              </div>
             </div>
           </div>
         }

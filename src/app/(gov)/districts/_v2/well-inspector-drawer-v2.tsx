@@ -284,7 +284,7 @@ export function WellInspectorDrawerV2({
                     عمق البئر
                   </div>
                   <div className="mt-2 text-2xl font-black text-[var(--color-text)] tabular-nums">
-                    {well.depthM != null ? well.depthM : "—"}{" "}
+                    {well.depthM ?? "—"}{" "}
                     {well.depthM != null && (
                       <span className="text-xs font-medium text-[var(--color-muted)]">
                         م
