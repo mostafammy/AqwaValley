@@ -50,10 +50,15 @@ export function WellTileV2({
       <motion.div
         layoutId={`v2-well-card-${well.id}`}
         transition={{
-          layout: { type: "spring", stiffness: 360, damping: 32 },
+          layout: {
+            type: "spring",
+            stiffness: 260,
+            damping: 30,
+            mass: 0.85,
+          },
         }}
         className={cn(
-          "relative flex h-full min-h-[172px] w-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card-resting)] transition-[transform,box-shadow,border-color] duration-150 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[var(--shadow-card-hover)]",
+          "relative flex h-full min-h-[172px] w-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card-resting)] will-change-transform transition-[transform,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:shadow-[var(--shadow-card-hover)]",
           isSelected
             ? "border-[var(--color-blue)] bg-[var(--color-blue-light)]/40 ring-1 ring-[var(--color-blue)]"
             : isOffline
