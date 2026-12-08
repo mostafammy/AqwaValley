@@ -4,7 +4,6 @@ import { Cairo, Geist } from "next/font/google";
 import { TRPCReactProvider } from "~/trpc/react";
 import AssistLoopLoader from "~/app/_components/AssistLoopLoader";
 import NavigationProgressBar from "~/app/_components/NavigationProgressBar";
-import PageTransition from "./_components/PageTransition";
 import { cn } from "~/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -44,11 +43,11 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <AssistLoopLoader />
-        <NavigationProgressBar />
-        <PageTransition>
-          <TRPCReactProvider>{children}</TRPCReactProvider>
-        </PageTransition>
+        <TRPCReactProvider>
+          <AssistLoopLoader />
+          <NavigationProgressBar />
+          {children}
+        </TRPCReactProvider>
       </body>
     </html>
   );
