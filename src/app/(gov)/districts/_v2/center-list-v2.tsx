@@ -59,7 +59,7 @@ export function CenterListV2({
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
               isAllSelected
                 ? "border-[var(--color-blue)]/25 bg-[var(--color-card)] text-[var(--color-blue)]"
-                : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]",
+                : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)]",
             )}
           >
             <Layers size={18} aria-hidden="true" />
@@ -75,7 +75,7 @@ export function CenterListV2({
             >
               كل المراكز (نظرة المحافظة)
             </span>
-            <span className="mt-0.5 block text-[11px] font-medium text-[var(--color-muted)] tabular-nums">
+            <span className="mt-0.5 block text-[11px] font-medium text-[var(--color-text-muted)] tabular-nums">
               {summary.totalWells} بئر · متوسط {Math.round(summary.avgLevelPct)}%
             </span>
           </div>
@@ -135,7 +135,7 @@ export function CenterListV2({
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
                     isActive
                       ? "border-[var(--color-blue)]/25 bg-[var(--color-card)] text-[var(--color-blue)]"
-                      : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]",
+                      : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)]",
                   )}
                 >
                   <MapPin size={17} aria-hidden="true" />
@@ -151,7 +151,7 @@ export function CenterListV2({
                   >
                     {d.name}
                   </span>
-                  <span className="block text-[11px] font-medium text-[var(--color-muted)] tabular-nums">
+                  <span className="block text-[11px] font-medium text-[var(--color-text-muted)] tabular-nums">
                     منسوب{" "}
                     <strong
                       className={cn(
@@ -217,7 +217,7 @@ export function CenterListV2({
             </div>
 
             {/* Operational Breakdown */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--color-muted)] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--color-text-muted)] tabular-nums">
               <span className="flex items-center gap-1 text-[var(--color-ok-text)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-ok)]" />
                 {counts.active} نشط

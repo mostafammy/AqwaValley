@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
@@ -53,8 +54,11 @@ export function WellInspectorDrawerV2({
   onClose,
 }: WellInspectorDrawerV2Props) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
+  const isOpen = Boolean(well);
   const prevWellId = well
     ? getAdjacentWellId(filteredWells, well.id, "prev")
     : null;
@@ -62,9 +66,13 @@ export function WellInspectorDrawerV2({
     ? getAdjacentWellId(filteredWells, well.id, "next")
     : null;
 
-  // Lock body scroll & manage focus lifecycle
   useEffect(() => {
-    if (!well) return;
+    setIsMounted(true);
+  }, []);
+
+  // Lock body scroll & manage focus lifecycle across open/close only (not Prev/Next well steps)
+  useEffect(() => {
+    if (!isOpen) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -77,13 +85,33 @@ export function WellInspectorDrawerV2({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
-  }, [well]);
+  }, [isOpen]);
 
-  // Keyboard triage: Escape closes, ArrowRight/ArrowLeft steps prev/next (RTL)
+  // Keyboard triage + modal Tab focus trap
   useEffect(() => {
     if (!well) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+            return;
+          }
+          if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first?.focus();
+            return;
+          }
+        }
+      }
+
       if (shouldIgnoreKeyboardShortcut(e.target)) return;
 
       if (e.key === "Escape") {
@@ -108,7 +136,9 @@ export function WellInspectorDrawerV2({
   const dailyConsumptionM3 =
     well?.flowRate != null ? Math.round(well.flowRate * 24) : null;
 
-  return (
+  if (!isMounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {well && statusMeta && valveMeta && (
         <div className="fixed inset-0 z-[2000] flex justify-end">
@@ -125,6 +155,7 @@ export function WellInspectorDrawerV2({
 
           {/* RTL Left-Edge Slide-Over Sheet */}
           <motion.aside
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="well-inspector-title"
@@ -163,7 +194,7 @@ export function WellInspectorDrawerV2({
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted)]">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
                       <span className="inline-flex items-center gap-1 font-semibold">
                         <MapPin size={12} aria-hidden="true" />
                         {well.districtName}
@@ -182,7 +213,7 @@ export function WellInspectorDrawerV2({
                           "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
                           well.hasSensor
                             ? "bg-[var(--color-ok-bg)]/70 text-[var(--color-ok-text)]"
-                            : "bg-[var(--color-bg-2)] text-[var(--color-muted)]",
+                            : "bg-[var(--color-bg-2)] text-[var(--color-text-muted)]",
                         )}
                       >
                         <Radio size={11} aria-hidden="true" />
@@ -226,7 +257,7 @@ export function WellInspectorDrawerV2({
                     onClick={onClose}
                     title="إغلاق (Esc)"
                     aria-label="إغلاق لوحة تفاصيل البئر"
-                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted)] transition-colors hover:bg-[var(--color-bg)] hover:text-[var(--color-text)] focus-visible:ring-2 focus-visible:ring-[var(--color-blue)] focus-visible:outline-none"
+                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg)] hover:text-[var(--color-text)] focus-visible:ring-2 focus-visible:ring-[var(--color-blue)] focus-visible:outline-none"
                   >
                     <X size={18} aria-hidden="true" />
                   </button>
@@ -239,7 +270,7 @@ export function WellInspectorDrawerV2({
               {/* 4 Telemetry Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-text-muted)]">
                     <Droplets
                       size={14}
                       className="text-[var(--color-blue)]"
@@ -253,7 +284,7 @@ export function WellInspectorDrawerV2({
                 </div>
 
                 <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-text-muted)]">
                     <Activity
                       size={14}
                       className="text-[var(--color-ok)]"
@@ -264,18 +295,18 @@ export function WellInspectorDrawerV2({
                   <div className="mt-2 text-xl font-black text-[var(--color-text)] tabular-nums">
                     {well.flowRate ?? "—"}
                     {well.targetFlowRateM3Hr != null && (
-                      <span className="text-sm font-bold text-[var(--color-muted)]">
+                      <span className="text-sm font-bold text-[var(--color-text-muted)]">
                         /{well.targetFlowRateM3Hr}
                       </span>
                     )}{" "}
-                    <span className="text-xs font-medium text-[var(--color-muted)]">
+                    <span className="text-xs font-medium text-[var(--color-text-muted)]">
                       م³/س
                     </span>
                   </div>
                 </div>
 
                 <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-text-muted)]">
                     <Layers
                       size={14}
                       className="text-[var(--color-teal)]"
@@ -286,7 +317,7 @@ export function WellInspectorDrawerV2({
                   <div className="mt-2 text-2xl font-black text-[var(--color-text)] tabular-nums">
                     {well.depthM ?? "—"}{" "}
                     {well.depthM != null && (
-                      <span className="text-xs font-medium text-[var(--color-muted)]">
+                      <span className="text-xs font-medium text-[var(--color-text-muted)]">
                         م
                       </span>
                     )}
@@ -294,7 +325,7 @@ export function WellInspectorDrawerV2({
                 </div>
 
                 <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-muted)]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-text-muted)]">
                     <TrendingDown
                       size={14}
                       className="text-[var(--color-warn)]"
@@ -307,7 +338,7 @@ export function WellInspectorDrawerV2({
                       ? dailyConsumptionM3.toLocaleString("en-US")
                       : "—"}{" "}
                     {dailyConsumptionM3 != null && (
-                      <span className="text-xs font-medium text-[var(--color-muted)]">
+                      <span className="text-xs font-medium text-[var(--color-text-muted)]">
                         م³
                       </span>
                     )}
@@ -315,15 +346,11 @@ export function WellInspectorDrawerV2({
                 </div>
               </div>
 
-              {/* Real TimescaleDB ReadingsChart with real depthM and district thresholds */}
+              {/* Real TimescaleDB ReadingsChart with real depthM */}
               <ReadingsChart
                 wellId={well.id}
                 depthM={well.depthM}
                 currentValue={well.levelPct}
-                thresholds={{
-                  min: well.criticalThresholdPct ?? undefined,
-                  max: well.warningThresholdPct ?? undefined,
-                }}
               />
             </div>
 
@@ -353,13 +380,14 @@ export function WellInspectorDrawerV2({
                 </Link>
               </div>
 
-              <span className="hidden text-[11px] font-medium text-[var(--color-muted)] sm:inline">
+              <span className="hidden text-[11px] font-medium text-[var(--color-text-muted)] sm:inline">
                 تنقل سريع: ← → · إغلاق: Esc
               </span>
             </footer>
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

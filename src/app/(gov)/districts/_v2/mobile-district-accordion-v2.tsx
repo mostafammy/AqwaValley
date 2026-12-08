@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ChevronDown, MapPin, Search, X } from "lucide-react";
 import { cn } from "~/lib/utils";
@@ -42,6 +43,21 @@ export function MobileDistrictAccordionV2({
   selectedWellId,
   onSelectWell,
 }: MobileDistrictAccordionV2Props) {
+  const [openDistrictId, setOpenDistrictId] = useState<string | null>(() =>
+    selectedKey === "all" ? (districts[0]?.dbId ?? null) : selectedKey || null,
+  );
+
+  useEffect(() => {
+    if (selectedKey && selectedKey !== "all") {
+      setOpenDistrictId(selectedKey);
+    } else if (selectedKey === "all") {
+      const firstWithMatches = districts.find(
+        (d) => filterAndSortWells(d.wells, filter).length > 0,
+      );
+      setOpenDistrictId(firstWithMatches?.dbId ?? districts[0]?.dbId ?? null);
+    }
+  }, [selectedKey, districts, filter]);
+
   return (
     <div className="flex flex-col gap-3">
       {/* Compact Mobile Search & Quick Status Pills */}
@@ -50,7 +66,7 @@ export function MobileDistrictAccordionV2({
           <Search
             size={14}
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[var(--color-muted)]"
+            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[var(--color-text-muted)]"
           />
           <input
             type="search"
@@ -67,7 +83,7 @@ export function MobileDistrictAccordionV2({
               type="button"
               onClick={() => onFilterChange({ ...filter, search: "" })}
               aria-label="مسح البحث"
-              className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[var(--color-muted)]"
+              className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[var(--color-text-muted)]"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -87,7 +103,7 @@ export function MobileDistrictAccordionV2({
                   "min-h-[36px] rounded-full border px-3 text-xs font-bold transition-colors",
                   active
                     ? "border-[var(--color-blue)] bg-[var(--color-blue)] text-white"
-                    : "border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-muted)]",
+                    : "border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text-muted)]",
                 )}
               >
                 {pill.label}
@@ -99,8 +115,7 @@ export function MobileDistrictAccordionV2({
 
       {/* Accordion Items */}
       {districts.map((district) => {
-        const isOpen =
-          selectedKey === "all" ? true : district.dbId === selectedKey;
+        const isOpen = district.dbId === openDistrictId;
         const counts = getStatusCountsV2(district.wells);
         const filteredWells = filterAndSortWells(district.wells, filter);
         const gauge = computeBulletGaugeMetrics(
@@ -129,11 +144,14 @@ export function MobileDistrictAccordionV2({
             <button
               type="button"
               aria-expanded={isOpen}
-              onClick={() =>
-                onSelect(
-                  isOpen && selectedKey !== "all" ? "" : district.dbId,
-                )
-              }
+              onClick={() => {
+                if (isOpen) {
+                  setOpenDistrictId(null);
+                } else {
+                  setOpenDistrictId(district.dbId);
+                  onSelect(district.dbId);
+                }
+              }}
               className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-2 p-3.5 text-right focus-visible:ring-2 focus-visible:ring-[var(--color-blue)] focus-visible:outline-none focus-visible:ring-inset"
             >
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -142,7 +160,7 @@ export function MobileDistrictAccordionV2({
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
                     isOpen
                       ? "border-[var(--color-blue)]/25 bg-[var(--color-blue-light)] text-[var(--color-blue)]"
-                      : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-muted)]",
+                      : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)]",
                   )}
                 >
                   <MapPin size={17} aria-hidden="true" />
@@ -173,7 +191,7 @@ export function MobileDistrictAccordionV2({
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] font-medium text-[var(--color-muted)] tabular-nums">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] font-medium text-[var(--color-text-muted)] tabular-nums">
                     <span>{district.totalWells} بئر</span>
                     <span>·</span>
                     <span className="text-[var(--color-ok-text)]">
@@ -195,7 +213,7 @@ export function MobileDistrictAccordionV2({
                 size={18}
                 aria-hidden="true"
                 className={cn(
-                  "shrink-0 text-[var(--color-muted)] transition-transform duration-200",
+                  "shrink-0 text-[var(--color-text-muted)] transition-transform duration-200",
                   isOpen && "rotate-180",
                 )}
               />
@@ -245,7 +263,7 @@ export function MobileDistrictAccordionV2({
                     {/* Mini District Summary */}
                     <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg)]/70 p-2.5 text-center tabular-nums">
                       <div>
-                        <span className="block text-[10px] font-bold text-[var(--color-muted)]">
+                        <span className="block text-[10px] font-bold text-[var(--color-text-muted)]">
                           متوسط المنسوب
                         </span>
                         <span
@@ -262,18 +280,18 @@ export function MobileDistrictAccordionV2({
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[10px] font-bold text-[var(--color-muted)]">
+                        <span className="block text-[10px] font-bold text-[var(--color-text-muted)]">
                           معدل الهبوط
                         </span>
                         <span className="text-sm font-extrabold text-[var(--color-text)]">
                           {district.depletionRate}{" "}
-                          <span className="text-[10px] font-medium text-[var(--color-muted)]">
+                          <span className="text-[10px] font-medium text-[var(--color-text-muted)]">
                             م/سنة
                           </span>
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[10px] font-bold text-[var(--color-muted)]">
+                        <span className="block text-[10px] font-bold text-[var(--color-text-muted)]">
                           التنبيهات
                         </span>
                         <span className="text-sm font-extrabold text-[var(--color-text)]">
@@ -283,7 +301,7 @@ export function MobileDistrictAccordionV2({
                     </div>
 
                     {filteredWells.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-[var(--color-border-2)] py-6 text-center text-xs font-medium text-[var(--color-muted)]">
+                      <div className="rounded-xl border border-dashed border-[var(--color-border-2)] py-6 text-center text-xs font-medium text-[var(--color-text-muted)]">
                         لا توجد آبار مطابقة في هذا المركز
                       </div>
                     ) : (

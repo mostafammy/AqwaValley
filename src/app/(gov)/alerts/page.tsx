@@ -1,31 +1,47 @@
-import { Suspense } from "react";
 import { db } from "~/server/db";
 import { alerts } from "~/server/db/schema";
-import { count, eq, isNull, and } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { api } from "~/trpc/server";
 import { AlertsTable } from "./_components/AlertsTable";
-import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export const metadata = { title: "التنبيهات | AquaValley" };
+export const dynamic = "force-dynamic";
 
 async function getAlertStats() {
-  const [openCount] = await db
-    .select({ count: count() })
+  const [stats] = await db
+    .select({
+      open: sql<number>`count(*)`,
+      critical: sql<number>`count(*) filter (where ${eq(alerts.severity, "critical")})`,
+    })
     .from(alerts)
     .where(isNull(alerts.acknowledgedAt));
 
-  const [criticalCount] = await db
-    .select({ count: count() })
-    .from(alerts)
-    .where(and(eq(alerts.severity, "critical"), isNull(alerts.acknowledgedAt)));
-
   return {
-    open: openCount?.count ?? 0,
-    critical: criticalCount?.count ?? 0,
+    open: Number(stats?.open ?? 0),
+    critical: Number(stats?.critical ?? 0),
   };
 }
 
-export default async function AlertsPage() {
-  const stats = await getAlertStats();
+export default async function AlertsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ wellId?: string }>;
+}) {
+  const { wellId: rawWellId } = await searchParams;
+  const parsedWellId = z.string().uuid().safeParse(rawWellId);
+  const validWellId = parsedWellId.success ? parsedWellId.data : undefined;
+
+  const [stats, initialAlerts] = await Promise.all([
+    getAlertStats(),
+    api.alerts.list({
+      wellId: validWellId,
+      severity: undefined,
+      acknowledged: undefined,
+      page: 1,
+      pageSize: 15,
+    }),
+  ]);
 
   return (
     <div
@@ -60,15 +76,7 @@ export default async function AlertsPage() {
       </div>
 
       {/* Alerts Table with Filters */}
-      <Suspense
-        fallback={
-          <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-8">
-            <Skeleton className="h-64 w-full" />
-          </div>
-        }
-      >
-        <AlertsTable />
-      </Suspense>
+      <AlertsTable initialData={initialAlerts} initialWellId={validWellId} />
     </div>
   );
 }

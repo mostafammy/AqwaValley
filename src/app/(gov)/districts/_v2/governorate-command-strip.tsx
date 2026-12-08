@@ -29,7 +29,7 @@ export function GovernorateCommandStrip({
       {/* 1. Network Health */}
       <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--color-muted)]">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             صحة الشبكة
           </span>
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-ok-bg)] text-[var(--color-ok-text)]">
@@ -40,7 +40,7 @@ export function GovernorateCommandStrip({
           <span className="text-2xl font-extrabold tracking-tight text-[var(--color-text)]">
             {summary.activeWells}
           </span>
-          <span className="text-sm font-semibold text-[var(--color-muted)]">
+          <span className="text-sm font-semibold text-[var(--color-text-muted)]">
             / {summary.totalWells} بئر نشط
           </span>
         </div>
@@ -78,7 +78,7 @@ export function GovernorateCommandStrip({
       {/* 2. Live Extraction */}
       <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--color-muted)]">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             إجمالي السحب اللحظي
           </span>
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-blue-light)] text-[var(--color-blue)]">
@@ -91,11 +91,11 @@ export function GovernorateCommandStrip({
               maximumFractionDigits: 1,
             })}
           </span>
-          <span className="text-xs font-semibold text-[var(--color-muted)]">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             م³/س
           </span>
         </div>
-        <p className="mt-3 text-[11px] font-medium text-[var(--color-muted)]">
+        <p className="mt-3 text-[11px] font-medium text-[var(--color-text-muted)]">
           عبر {summary.districtCount} مراكز إدارية
         </p>
       </div>
@@ -103,7 +103,7 @@ export function GovernorateCommandStrip({
       {/* 3. Aquifer Average Level */}
       <div className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-[var(--shadow-card-resting)]">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--color-muted)]">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             متوسط منسوب الخزان
           </span>
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-teal-light)] text-[var(--color-teal)]">
@@ -114,7 +114,7 @@ export function GovernorateCommandStrip({
           <span className="text-2xl font-extrabold tracking-tight text-[var(--color-text)]">
             {Math.round(summary.avgLevelPct)}%
           </span>
-          <span className="text-xs font-medium text-[var(--color-muted)]">
+          <span className="text-xs font-medium text-[var(--color-text-muted)]">
             من السعة المرجعية
           </span>
         </div>
@@ -141,7 +141,7 @@ export function GovernorateCommandStrip({
         )}
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--color-muted)]">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             التنبيهات النشطة
           </span>
           <span
@@ -149,7 +149,7 @@ export function GovernorateCommandStrip({
               "flex h-8 w-8 items-center justify-center rounded-lg",
               summary.totalAlerts > 0
                 ? "bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]"
-                : "bg-[var(--color-bg-2)] text-[var(--color-muted)]",
+                : "bg-[var(--color-bg-2)] text-[var(--color-text-muted)]",
             )}
           >
             <AlertTriangle size={16} aria-hidden="true" />
@@ -172,14 +172,14 @@ export function GovernorateCommandStrip({
               "rounded-full px-2 py-0.5 text-[11px] font-bold",
               alertsFilterActive
                 ? "bg-[var(--color-danger)] text-white"
-                : "bg-[var(--color-bg)] text-[var(--color-muted)]",
+                : "bg-[var(--color-bg)] text-[var(--color-text-muted)]",
             )}
           >
             {alertsFilterActive ? "تصفية مفعّلة" : "فرز الحرج"}
           </span>
         </div>
 
-        <p className="mt-3 text-[11px] font-medium text-[var(--color-muted)]">
+        <p className="mt-3 text-[11px] font-medium text-[var(--color-text-muted)]">
           {summary.offlineWells > 0
             ? `${summary.offlineWells} بئر متوقف يتطلب مراجعة`
             : "اضغط لتصفية الآبار ذات التنبيهات"}

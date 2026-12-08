@@ -27,7 +27,7 @@ export function WellsTableV2({
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)]">
       <table className="w-full border-collapse text-right text-xs">
         <thead>
-          <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[11px] font-bold text-[var(--color-muted)]">
+          <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[11px] font-bold text-[var(--color-text-muted)]">
             <th className="px-3.5 py-3">البئر</th>
             {showDistrictColumn && <th className="px-3 py-3">المركز</th>}
             <th className="px-3 py-3">الحالة</th>
@@ -88,7 +88,7 @@ export function WellsTableV2({
                   </div>
                 </td>
                 {showDistrictColumn && (
-                  <td className="px-3 py-3 font-medium text-[var(--color-muted)]">
+                  <td className="px-3 py-3 font-medium text-[var(--color-text-muted)]">
                     {well.districtName}
                   </td>
                 )}
@@ -125,12 +125,12 @@ export function WellsTableV2({
                 <td className="px-3 py-3 font-semibold text-[var(--color-text)] tabular-nums">
                   {well.flowRate ?? "—"}
                   {well.targetFlowRateM3Hr != null && (
-                    <span className="text-[var(--color-muted)]">
+                    <span className="text-[var(--color-text-muted)]">
                       {" "}
                       / {well.targetFlowRateM3Hr}
                     </span>
                   )}{" "}
-                  <span className="text-[10px] font-normal text-[var(--color-muted)]">
+                  <span className="text-[10px] font-normal text-[var(--color-text-muted)]">
                     م³/س
                   </span>
                 </td>
@@ -144,7 +144,7 @@ export function WellsTableV2({
                     {valveMeta.label}
                   </span>
                 </td>
-                <td className="px-3 py-3 font-medium text-[var(--color-muted)] tabular-nums">
+                <td className="px-3 py-3 font-medium text-[var(--color-text-muted)] tabular-nums">
                   {well.depthM != null ? `${well.depthM} م` : "—"}
                 </td>
                 <td className="px-3 py-3">
@@ -153,7 +153,7 @@ export function WellsTableV2({
                       "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium",
                       well.hasSensor
                         ? "bg-[var(--color-ok-bg)]/70 text-[var(--color-ok-text)]"
-                        : "bg-[var(--color-bg)] text-[var(--color-muted)]",
+                        : "bg-[var(--color-bg)] text-[var(--color-text-muted)]",
                     )}
                   >
                     <Radio size={11} aria-hidden="true" />
@@ -167,7 +167,7 @@ export function WellsTableV2({
                       {well.alertCount}
                     </span>
                   ) : (
-                    <span className="text-[var(--color-muted)]">—</span>
+                    <span className="text-[var(--color-text-muted)]">—</span>
                   )}
                 </td>
               </tr>

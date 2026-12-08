@@ -143,7 +143,7 @@ export function DistrictsV2Client({ districts }: DistrictsV2ClientProps) {
       <div className="space-y-5" data-testid="districts-v2-root">
         {/* Subheader Meta & V2 Indicator */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium text-[var(--color-muted)] sm:text-sm tabular-nums">
+          <p className="text-xs font-medium text-[var(--color-text-muted)] sm:text-sm tabular-nums">
             {summary.districtCount} مراكز · {summary.totalWells} بئر إجمالي ·
             مركز قيادة المراقبة اللحظية
           </p>

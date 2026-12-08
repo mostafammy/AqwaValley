@@ -8,6 +8,7 @@ import {
   getAdjacentWellId,
   getStatusCountsV2,
   resolveInitialSelection,
+  resolveMapDistrictId,
   shouldIgnoreKeyboardShortcut,
 } from "~/app/(gov)/districts/_v2/districts-v2-helpers";
 import type {
@@ -149,10 +150,21 @@ describe("districts-v2-helpers", () => {
       });
     });
 
-    it("classifies critical, warning, and healthy zones using district thresholds", () => {
+    it("classifies critical, warning, and healthy zones using remaining-level thresholds", () => {
       expect(computeBulletGaugeMetrics(25, 50, 25).zone).toBe("critical");
       expect(computeBulletGaugeMetrics(45, 50, 25).zone).toBe("warning");
       expect(computeBulletGaugeMetrics(65, 50, 25).zone).toBe("healthy");
+    });
+
+    it("inverts aquifer depletion/stress thresholds (warning=75 < critical=90) to remaining-level floors (25 / 10)", () => {
+      expect(computeBulletGaugeMetrics(72, 75, 90)).toEqual({
+        clampedLevelPct: 72,
+        warningPct: 25,
+        criticalPct: 10,
+        zone: "healthy",
+      });
+      expect(computeBulletGaugeMetrics(20, 75, 90).zone).toBe("warning");
+      expect(computeBulletGaugeMetrics(8, 75, 90).zone).toBe("critical");
     });
   });
 
@@ -250,6 +262,22 @@ describe("districts-v2-helpers", () => {
       ).toBe(true);
       expect(shouldIgnoreKeyboardShortcut({ tagName: "BUTTON" } as unknown as EventTarget)).toBe(false);
       expect(shouldIgnoreKeyboardShortcut(null)).toBe(false);
+    });
+  });
+
+  describe("resolveMapDistrictId", () => {
+    const mapDistricts = [
+      { id: "uuid-kharga", name: "El Kharga" },
+      { id: "uuid-dakhla", name: "El Dakhla" },
+      { id: "uuid-paris", name: "Paris" },
+    ];
+
+    it("resolves both UUID and slug params and falls back to 'all'", () => {
+      expect(resolveMapDistrictId(mapDistricts, "uuid-dakhla")).toBe("uuid-dakhla");
+      expect(resolveMapDistrictId(mapDistricts, "kharga")).toBe("uuid-kharga");
+      expect(resolveMapDistrictId(mapDistricts, "paris")).toBe("uuid-paris");
+      expect(resolveMapDistrictId(mapDistricts, "unknown")).toBe("all");
+      expect(resolveMapDistrictId(mapDistricts, null)).toBe("all");
     });
   });
 });

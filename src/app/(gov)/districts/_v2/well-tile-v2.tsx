@@ -97,7 +97,7 @@ export function WellTileV2({
       {/* Honest Aquifer Bullet Gauge */}
       <div className="mt-4 w-full space-y-1.5">
         <div className="flex items-center justify-between text-[11px] font-semibold">
-          <span className="text-[var(--color-muted)]">منسوب المياه</span>
+          <span className="text-[var(--color-text-muted)]">منسوب المياه</span>
           <span
             className={cn(
               "font-bold tabular-nums",
@@ -166,11 +166,11 @@ export function WellTileV2({
           <span>
             {well.flowRate ?? "—"}
             {well.targetFlowRateM3Hr != null && (
-              <span className="text-[var(--color-muted)]">
+              <span className="text-[var(--color-text-muted)]">
                 /{well.targetFlowRateM3Hr}
               </span>
             )}{" "}
-            <span className="text-[10px] font-medium text-[var(--color-muted)]">
+            <span className="text-[10px] font-medium text-[var(--color-text-muted)]">
               م³/س
             </span>
           </span>
@@ -191,7 +191,7 @@ export function WellTileV2({
               "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
               well.hasSensor
                 ? "bg-[var(--color-ok-bg)]/70 text-[var(--color-ok-text)]"
-                : "bg-[var(--color-bg)] text-[var(--color-muted)]",
+                : "bg-[var(--color-bg)] text-[var(--color-text-muted)]",
             )}
           >
             <Radio size={10} aria-hidden="true" />

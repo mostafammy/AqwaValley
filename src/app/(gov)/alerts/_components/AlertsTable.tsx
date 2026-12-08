@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Filter } from "lucide-react";
 
 import { Button } from "~/app/_components/UI/Button";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import {
   ackStatusToParam,
   computeTotalPages,
@@ -14,9 +14,16 @@ import {
 import { AlertsDesktopTable } from "./AlertsDesktopTable";
 import { AlertsMobileList } from "./AlertsMobileList";
 
-export function AlertsTable() {
+export function AlertsTable({
+  initialData,
+  initialWellId,
+}: {
+  initialData?: RouterOutputs["alerts"]["list"];
+  initialWellId?: string;
+}) {
   const utils = api.useContext();
 
+  const [wellId, setWellId] = useState<string | undefined>(initialWellId);
   const [severity, setSeverity] = useState<AlertSeverity>(undefined);
   const [ackStatus, setAckStatus] = useState<AlertAckStatus>("all");
   const [page, setPage] = useState(1);
@@ -24,13 +31,24 @@ export function AlertsTable() {
   const pageSize = 15;
 
   const acknowledged = ackStatusToParam(ackStatus);
+  const isDefaultQuery =
+    wellId === initialWellId &&
+    severity === undefined &&
+    ackStatus === "all" &&
+    page === 1;
 
-  const { data, isLoading } = api.alerts.list.useQuery({
-    severity,
-    acknowledged,
-    page,
-    pageSize,
-  });
+  const { data, isLoading } = api.alerts.list.useQuery(
+    {
+      wellId,
+      severity,
+      acknowledged,
+      page,
+      pageSize,
+    },
+    {
+      initialData: isDefaultQuery ? initialData : undefined,
+    },
+  );
 
   const acknowledgeMutation = api.alerts.acknowledge.useMutation({
     onSuccess: () => {
@@ -87,6 +105,19 @@ export function AlertsTable() {
             <option value="open">مفتوحة</option>
             <option value="acknowledged">تم الاستلام</option>
           </select>
+
+          {wellId && (
+            <button
+              type="button"
+              onClick={() => {
+                setWellId(undefined);
+                setPage(1);
+              }}
+              className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              تصفية لبئر محدد · عرض الكل ×
+            </button>
+          )}
 
           {data && (
             <span className="text-xs text-gray-400 sm:mr-auto sm:text-sm">

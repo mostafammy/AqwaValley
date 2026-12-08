@@ -125,17 +125,34 @@ export function computeBulletGaugeMetrics(
     Math.max(0, Number.isFinite(levelPct) ? levelPct : 0),
   );
 
-  const criticalPct =
-    criticalThresholdPct != null && Number.isFinite(criticalThresholdPct)
-      ? Math.min(100, Math.max(0, criticalThresholdPct))
-      : DEFAULT_CRITICAL_THRESHOLD_PCT;
+  let criticalPct = DEFAULT_CRITICAL_THRESHOLD_PCT;
+  let warningPct = DEFAULT_WARNING_THRESHOLD_PCT;
 
-  const rawWarning =
-    warningThresholdPct != null && Number.isFinite(warningThresholdPct)
-      ? Math.min(100, Math.max(0, warningThresholdPct))
-      : DEFAULT_WARNING_THRESHOLD_PCT;
+  const hasValidWarning =
+    warningThresholdPct != null && Number.isFinite(warningThresholdPct);
+  const hasValidCritical =
+    criticalThresholdPct != null && Number.isFinite(criticalThresholdPct);
 
-  const warningPct = Math.max(criticalPct, rawWarning);
+  if (hasValidWarning && hasValidCritical) {
+    const rawWarn = Math.min(100, Math.max(0, warningThresholdPct));
+    const rawCrit = Math.min(100, Math.max(0, criticalThresholdPct));
+
+    if (rawWarn < rawCrit) {
+      // DB district thresholds store aquifer depletion/stress % (e.g. warning=75, critical=90).
+      // Invert to remaining-water-level floors so higher levelPct remains healthy.
+      criticalPct = Math.max(0, 100 - rawCrit);
+      warningPct = Math.max(criticalPct, 100 - rawWarn);
+    } else {
+      criticalPct = rawCrit;
+      warningPct = Math.max(criticalPct, rawWarn);
+    }
+  } else if (hasValidCritical) {
+    criticalPct = Math.min(100, Math.max(0, criticalThresholdPct));
+    warningPct = Math.max(criticalPct, DEFAULT_WARNING_THRESHOLD_PCT);
+  } else if (hasValidWarning) {
+    warningPct = Math.min(100, Math.max(0, warningThresholdPct));
+    criticalPct = Math.min(warningPct, DEFAULT_CRITICAL_THRESHOLD_PCT);
+  }
 
   const zone =
     clampedLevelPct <= criticalPct
@@ -333,11 +350,35 @@ export const VALVE_STATE_META: Record<
   },
   closed: {
     label: "مغلق",
-    toneClass: "bg-[var(--color-badge-gray-bg)] text-[var(--color-muted)]",
+    toneClass: "bg-[var(--color-badge-gray-bg)] text-[var(--color-text-muted)]",
   },
 };
 
 export function getWellCode(name: string): string {
   const match = /\d+/.exec(name);
   return match ? match[0].padStart(2, "0") : name.slice(0, 2);
+}
+
+const DISTRICT_SLUG_MAP: Record<string, string> = {
+  "El Kharga": "kharga",
+  "El Dakhla": "dakhla",
+  "El Farafra": "farafra",
+  Paris: "paris",
+  Balat: "balat",
+};
+
+export function toDistrictSlug(name: string): string {
+  return DISTRICT_SLUG_MAP[name] ?? name.toLowerCase().replace(/\s+/g, "-");
+}
+
+export function resolveMapDistrictId(
+  districts: { id: string; name: string }[],
+  param: string | null | undefined,
+): string {
+  const trimmed = param?.trim();
+  if (!trimmed) return "all";
+  const matched = districts.find(
+    (d) => d.id === trimmed || toDistrictSlug(d.name) === trimmed.toLowerCase(),
+  );
+  return matched?.id ?? "all";
 }

@@ -8,6 +8,7 @@ import type { WellMarker } from "~/app/_components/UI/leaflet-map";
 import { Badge } from "~/app/_components/UI/Badge";
 import Image from "next/image";
 import { tapFeedback } from "~/lib/motion";
+import { resolveMapDistrictId } from "~/app/(gov)/districts/_v2/districts-v2-helpers";
 
 type WellStatus =
   | "active"
@@ -35,6 +36,8 @@ interface District {
 interface MapPageClientProps {
   initialWells: WellData[];
   districts: District[];
+  initialDistrictParam?: string;
+  initialWellIdParam?: string;
 }
 
 const STATUS_LABELS: Record<WellStatus, string> = {
@@ -53,8 +56,24 @@ const STATUS_COLORS: Record<WellStatus, string> = {
   restricted: "bg-orange-500",
 };
 
-export function MapPageClient({ initialWells, districts }: MapPageClientProps) {
-  const [selectedDistrict, setSelectedDistrict] = useState<string>("all");
+export function MapPageClient({
+  initialWells,
+  districts,
+  initialDistrictParam,
+  initialWellIdParam,
+}: MapPageClientProps) {
+  const matchedWell = initialWellIdParam
+    ? initialWells.find((w) => w.id === initialWellIdParam)
+    : undefined;
+
+  const [selectedWellId, setSelectedWellId] = useState<string | null>(
+    matchedWell?.id ?? null,
+  );
+  const [selectedDistrict, setSelectedDistrict] = useState<string>(() =>
+    matchedWell
+      ? matchedWell.districtId
+      : resolveMapDistrictId(districts, initialDistrictParam),
+  );
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
@@ -62,6 +81,9 @@ export function MapPageClient({ initialWells, districts }: MapPageClientProps) {
   const filteredWells = useMemo<WellMarker[]>(() => {
     return initialWells
       .filter((w) => {
+        if (selectedWellId && w.id !== selectedWellId) {
+          return false;
+        }
         if (selectedDistrict !== "all" && w.districtId !== selectedDistrict) {
           return false;
         }
@@ -79,14 +101,18 @@ export function MapPageClient({ initialWells, districts }: MapPageClientProps) {
         levelPct: w.levelPct,
         district: w.district,
       }));
-  }, [initialWells, selectedDistrict, selectedStatus]);
+  }, [initialWells, selectedDistrict, selectedStatus, selectedWellId]);
 
   const handleReset = () => {
+    setSelectedWellId(null);
     setSelectedDistrict("all");
     setSelectedStatus("all");
   };
 
-  const hasFilters = selectedDistrict !== "all" || selectedStatus !== "all";
+  const hasFilters =
+    selectedWellId !== null ||
+    selectedDistrict !== "all" ||
+    selectedStatus !== "all";
 
   return (
     <div className="space-y-4">
@@ -139,7 +165,10 @@ export function MapPageClient({ initialWells, districts }: MapPageClientProps) {
                 <select
                   id="district-select"
                   value={selectedDistrict}
-                  onChange={(e) => setSelectedDistrict(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedWellId(null);
+                    setSelectedDistrict(e.target.value);
+                  }}
                   className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 >
                   <option value="all">الكل</option>

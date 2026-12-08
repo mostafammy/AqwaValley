@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import { db } from "~/server/db";
 import { well } from "~/server/db/schema";
 import { and, isNotNull } from "drizzle-orm";
 import { MapPageClient } from "./_components/MapPageClient";
+import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export const metadata = { title: "خريطة الآبار | AquaValley" };
+export const dynamic = "force-dynamic";
 
 async function getWellsWithLocation() {
   const wells = await db.query.well.findMany({
@@ -36,7 +39,13 @@ async function getDistricts() {
   }));
 }
 
-export default async function MapPage() {
+async function MapContent({
+  districtParam,
+  wellIdParam,
+}: {
+  districtParam?: string;
+  wellIdParam?: string;
+}) {
   const [wells, districts] = await Promise.all([
     getWellsWithLocation(),
     getDistricts(),
@@ -52,13 +61,9 @@ export default async function MapPage() {
   );
 
   return (
-    <div className="space-y-4 p-4 md:p-6" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold md:text-3xl">خريطة الآبار</h1>
-          <p className="mt-1 text-sm text-gray-500">{wellCount} بئر مسجلة</p>
-        </div>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-gray-500">{wellCount} بئر مسجلة</p>
 
         {/* Status summary badges */}
         <div className="hidden items-center gap-2 md:flex">
@@ -85,7 +90,40 @@ export default async function MapPage() {
       </div>
 
       {/* Map with filters */}
-      <MapPageClient initialWells={wells} districts={districts} />
+      <MapPageClient
+        initialWells={wells}
+        districts={districts}
+        initialDistrictParam={districtParam}
+        initialWellIdParam={wellIdParam}
+      />
+    </>
+  );
+}
+
+export default async function MapPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ district?: string; wellId?: string }>;
+}) {
+  const { district, wellId } = await searchParams;
+
+  return (
+    <div className="space-y-4 p-4 md:p-6" dir="rtl">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold md:text-3xl">خريطة الآبار</h1>
+      </div>
+
+      <Suspense
+        fallback={
+          <div className="space-y-4">
+            <Skeleton className="h-5 w-32 rounded-md" />
+            <Skeleton className="h-[520px] w-full rounded-2xl" />
+          </div>
+        }
+      >
+        <MapContent districtParam={district} wellIdParam={wellId} />
+      </Suspense>
     </div>
   );
 }
