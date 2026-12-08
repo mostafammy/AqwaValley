@@ -11,7 +11,8 @@ import {
 } from "~/server/db/schema";
 import { eq, or } from "drizzle-orm";
 import { SoilGauge } from "./_components/soil-gauge";
-import { SoilMoistureChart, type SoilChartSeries } from "./_components/soil-moisture-chart";
+import { type SoilChartSeries } from "./_components/soil-moisture-chart";
+import { SoilMoistureChart } from "./_components/SoilMoistureChartDynamic";
 import { SoilCompositionCard } from "./_components/soil-composition-card";
 import { RefreshButton } from "./_components/refresh-button";
 import { MapPin, Thermometer } from "lucide-react";
@@ -19,6 +20,7 @@ import { SignOutButton } from "~/app/_components/auth/SignOutButton";
 import { SoilDataRepository } from "~/server/repositories/soil-data.repository";
 
 export const metadata = { title: "قراءات التربة | AquaValley" };
+export const dynamic = "force-dynamic";
 
 async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
   const userRoles = await db
@@ -81,21 +83,23 @@ export default async function SoilPage() {
     );
   }
 
-  const [profile] = await db
-    .select()
-    .from(cropProfile)
-    .where(eq(cropProfile.farmId, currentFarm.id))
-    .limit(1);
+  const [profileRows, cropTypes, farmWells] = await Promise.all([
+    db
+      .select()
+      .from(cropProfile)
+      .where(eq(cropProfile.farmId, currentFarm.id))
+      .limit(1),
+    db.select().from(cropTypeLookup),
+    db
+      .select({ wellId: farmWell.wellId })
+      .from(farmWell)
+      .where(eq(farmWell.farmId, currentFarm.id)),
+  ]);
 
-  const cropTypes = await db.select().from(cropTypeLookup);
+  const profile = profileRows[0];
   const activeCropName =
     cropTypes.find((t) => t.type === profile?.cropType)?.displayName ??
     "المحصول الحالي";
-
-  const farmWells = await db
-    .select({ wellId: farmWell.wellId })
-    .from(farmWell)
-    .where(eq(farmWell.farmId, currentFarm.id));
 
   const wellIds = farmWells.map((fw) => fw.wellId);
 
