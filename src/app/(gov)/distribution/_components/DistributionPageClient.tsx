@@ -1,6 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { Skeleton } from "~/app/_components/UI/Skeleton";
 import {
   Area,
   AreaChart,
@@ -18,7 +20,14 @@ import {
 } from "recharts";
 
 import { useIntersectionObserver } from "~/lib/hooks";
-import { ConsumerTypeChart } from "./ConsumerTypeChart";
+
+const ConsumerTypeChart = dynamic(
+  () => import("./ConsumerTypeChart").then((m) => m.ConsumerTypeChart),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-64 w-full rounded-xl" />,
+  },
+);
 import {
   buildDistributionViewModel,
   PIE_COLORS,
