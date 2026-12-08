@@ -4,11 +4,16 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { tapFeedback } from "~/lib/motion";
 import { cn } from "~/lib/utils";
+import { type RouterOutputs } from "~/trpc/react";
 import { UserListDirectory } from "./directory/UserListDirectory";
 import { BulkProvisionArea } from "./provisioning/BulkProvisionArea";
 import { SingleProvisionForm } from "./provisioning/SingleProvisionForm";
 
-export function UserManagementClient() {
+export function UserManagementClient({
+  initialUsers,
+}: {
+  initialUsers?: RouterOutputs["users"]["listAll"];
+}) {
   const [activeMode, setActiveMode] = useState<"single" | "bulk">("single");
 
   return (
@@ -60,7 +65,7 @@ export function UserManagementClient() {
         <h2 className="mb-6 text-2xl font-extrabold tracking-tight text-gray-900">
           دليل المستخدمين
         </h2>
-        <UserListDirectory />
+        <UserListDirectory initialData={initialUsers} />
       </div>
     </div>
   );
