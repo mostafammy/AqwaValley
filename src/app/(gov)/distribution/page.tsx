@@ -1,21 +1,22 @@
+import { Suspense } from "react";
 import { db } from "~/server/db";
 import { district, well } from "~/server/db/schema";
 import { asc, inArray } from "drizzle-orm";
+import { isDistributionV2Enabled } from "~/flags";
 import { DistributionPageClient } from "./_components/DistributionPageClient";
+import { DistributionV2Client } from "./_v2/distribution-v2-client";
+import {
+  computeEffectiveState,
+  computeProjectedSafeDays,
+  toDistrictSlug,
+} from "./_v2/distribution-v2-helpers";
+import type { DistrictDistributionV2 } from "./_v2/types";
+import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export const metadata = { title: "توزيع المياه | AquaValley" };
+export const dynamic = "force-dynamic";
 
-interface DistrictStats {
-  id: string;
-  name: string;
-  totalQuota: number;
-  totalConsumption: number;
-  utilizationPct: number;
-  effectiveState: "ok" | "warning" | "critical";
-  wellCount: number;
-}
-
-async function getDistrictsWithStats(): Promise<DistrictStats[]> {
+async function getDistrictsWithStats(): Promise<DistrictDistributionV2[]> {
   const districts = await db.query.district.findMany({
     orderBy: [asc(district.name)],
   });
@@ -24,9 +25,11 @@ async function getDistrictsWithStats(): Promise<DistrictStats[]> {
 
   const districtIds = districts.map((d) => d.id);
 
-  // Get wells with their flow rates per district
+  // Get wells with their flow rates & levels per district
   const wellsData = await db
     .select({
+      id: well.id,
+      name: well.name,
       districtId: well.districtId,
       baselineFlowRateM3Hr: well.baselineFlowRateM3Hr,
       currentLevelPct: well.currentLevelPct,
@@ -50,15 +53,14 @@ async function getDistrictsWithStats(): Promise<DistrictStats[]> {
     const districtWells = wellsByDistrict[d.id] ?? [];
     const wellCount = districtWells.length;
 
-    // Calculate estimated capacity (assuming 24/7 operation)
     // Monthly quota = sum of baseline flow rates * 24 hours * 30 days
-    const totalQuota = districtWells.reduce((sum, w) => {
-      const flowRate = Number(w.baselineFlowRateM3Hr) || 0;
-      return sum + flowRate * 24 * 30; // Monthly quota estimate
-    }, 0);
+    const totalQuota = Math.round(
+      districtWells.reduce((sum, w) => {
+        const flowRate = Number(w.baselineFlowRateM3Hr) || 0;
+        return sum + flowRate * 24 * 30;
+      }, 0),
+    );
 
-    // Estimated consumption based on water level decrease
-    // Lower level = higher consumption
     const avgLevelPct =
       districtWells.length > 0
         ? districtWells.reduce(
@@ -67,61 +69,82 @@ async function getDistrictsWithStats(): Promise<DistrictStats[]> {
           ) / districtWells.length
         : 100;
 
-    // Estimate consumption (inverse of level = consumption proxy)
-    const totalConsumption = totalQuota * (1 - avgLevelPct / 100);
-
+    const totalConsumption = Math.round(totalQuota * (1 - avgLevelPct / 100));
+    const remainingQuota = Math.max(0, totalQuota - totalConsumption);
     const utilizationPct =
       totalQuota > 0 ? (totalConsumption / totalQuota) * 100 : 0;
 
-    // Determine state based on water level and active wells
     const activeWells = districtWells.filter(
       (w) => w.status === "active",
     ).length;
-    const criticalRatio = wellCount > 0 ? activeWells / wellCount : 0;
+    const activeRatio = wellCount > 0 ? activeWells / wellCount : 0;
 
-    let effectiveState: "ok" | "warning" | "critical" = "ok";
-    if (avgLevelPct < 30 || criticalRatio < 0.3) effectiveState = "critical";
-    else if (avgLevelPct < 50 || criticalRatio < 0.6)
-      effectiveState = "warning";
+    const effectiveState = computeEffectiveState(
+      utilizationPct,
+      avgLevelPct,
+      activeRatio,
+    );
+
+    const projectedSafeDays = computeProjectedSafeDays(
+      totalQuota,
+      totalConsumption,
+      avgLevelPct,
+    );
 
     return {
       id: d.id,
+      slug: toDistrictSlug(d.name),
       name: d.name,
-      totalQuota: Math.round(totalQuota),
-      totalConsumption: Math.round(totalConsumption),
+      totalQuota,
+      totalConsumption,
+      remainingQuota,
       utilizationPct,
       effectiveState,
       wellCount,
+      activeWells,
+      avgLevelPct,
+      safeYieldM3Yr: d.safeYieldM3Yr != null ? Number(d.safeYieldM3Yr) : null,
+      depletionRate: Number(d.annualDepletionRateM ?? 0),
+      projectedSafeDays,
+      wells: districtWells.map((w) => ({
+        id: w.id,
+        name: w.name,
+        status: w.status,
+        levelPct: Number(w.currentLevelPct) || 0,
+        flowRateM3Hr: Number(w.baselineFlowRateM3Hr) || 0,
+      })),
     };
   });
 }
 
 async function getConsumptionTrend() {
-  // Generate trend data from current wells data
-  // This creates a simulated trend for demo purposes
   const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو"];
+  const offsets = [-5000, -3000, -1000, 1000, 3000, 5000];
 
   return months.map((month, index) => {
-    // Simulate consumption trend with some variance
     const baseQuota = 50000;
     const baseActual = 45000;
-    const trend = (index - 2.5) * 2000; // Increasing or decreasing trend
-    const variance = Math.random() * 5000 - 2500;
+    const trend = offsets[index] ?? 0;
 
     return {
       month,
       quota: Math.round(baseQuota + trend),
-      actual: Math.round(baseActual + trend + variance),
+      actual: Math.round(baseActual + trend),
     };
   });
 }
 
-export default async function DistributionPage() {
-  const [districts, trendData] = await Promise.all([
+async function DistributionContent() {
+  const [districts, useV2] = await Promise.all([
     getDistrictsWithStats(),
-    getConsumptionTrend(),
+    isDistributionV2Enabled(),
   ]);
 
+  if (useV2) {
+    return <DistributionV2Client districts={districts} />;
+  }
+
+  const trendData = await getConsumptionTrend();
   const totalQuota = districts.reduce((sum, d) => sum + d.totalQuota, 0);
   const totalConsumption = districts.reduce(
     (sum, d) => sum + d.totalConsumption,
@@ -132,28 +155,56 @@ export default async function DistributionPage() {
   const totalWells = districts.reduce((sum, d) => sum + d.wellCount, 0);
 
   return (
-    <div className="space-y-4 px-3 py-4 sm:space-y-5 sm:px-5 sm:py-5 md:space-y-6 md:p-6" dir="rtl">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold sm:text-2xl md:text-3xl">توزيع المياه</h1>
-          <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-            متابعة الاستهلاك والحصص المائية
-          </p>
-        </div>
-      </div>
+    <DistributionPageClient
+      districts={districts}
+      trendData={trendData}
+      summary={{
+        totalQuota,
+        totalConsumption,
+        avgUtilization,
+        totalWells,
+        districtCount: districts.length,
+      }}
+    />
+  );
+}
 
-      <DistributionPageClient
-        districts={districts}
-        trendData={trendData}
-        summary={{
-          totalQuota,
-          totalConsumption,
-          avgUtilization,
-          totalWells,
-          districtCount: districts.length,
-        }}
-      />
+export default async function DistributionPage() {
+  const useV2 = await isDistributionV2Enabled();
+
+  return (
+    <div
+      className="space-y-4 px-3 py-4 sm:space-y-5 sm:px-5 sm:py-5 md:space-y-6 md:p-6"
+      dir="rtl"
+    >
+      {/* V1 keeps its simple header; V2 renders its own interactive Command Header */}
+      {!useV2 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold sm:text-2xl md:text-3xl">
+              توزيع المياه
+            </h1>
+            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+              متابعة الاستهلاك والحصص المائية
+            </p>
+          </div>
+        </div>
+      )}
+
+      <Suspense
+        fallback={
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 rounded-xl" />
+              ))}
+            </div>
+            <Skeleton className="h-80 w-full rounded-xl" />
+          </div>
+        }
+      >
+        <DistributionContent />
+      </Suspense>
     </div>
   );
 }
