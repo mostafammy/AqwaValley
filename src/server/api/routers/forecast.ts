@@ -5,6 +5,7 @@ import {
   viewerProcedure,
 } from "~/server/api/trpc";
 import { getDistrictForecast } from "~/server/services/forecastService";
+import { getDistrictGovernanceSnapshot } from "~/server/services/forecast/forecastGovernanceService";
 import { createForecastRuntime } from "~/server/services/forecast/runtime";
 import { requireDistrictAccess } from "~/server/lib/abac";
 
@@ -17,6 +18,13 @@ export const forecastRouter = createTRPCRouter({
 
       // Fetch the forecast data (currently mocked in the service)
       return getDistrictForecast(ctx.db, input.districtId);
+    }),
+
+  getDistrictGovernance: viewerProcedure
+    .input(z.object({ districtId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireDistrictAccess(ctx, input.districtId);
+      return getDistrictGovernanceSnapshot(ctx.db, input.districtId);
     }),
 
   getDistrictAquiferForecast: operatorProcedure
