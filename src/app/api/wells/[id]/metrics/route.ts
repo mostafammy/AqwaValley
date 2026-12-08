@@ -5,7 +5,7 @@ import { db } from "~/server/db";
 import { role, userRoleAssignment, well } from "~/server/db/schema";
 import { auth } from "~/server/better-auth";
 import { eq, sql } from "drizzle-orm";
-import { canAccessWell } from "~/server/lib/abac";
+import { canAccessDistrict, hasRole, type AuthContext } from "~/server/lib/abac";
 
 // Query for metrics from TimescaleDB using time_bucket
 async function fetchMetrics(
@@ -146,20 +146,32 @@ export async function GET(
 
     const wellId = parsedParams.data.id;
 
-    const userRoles = await getUserRoles(session.user.id);
-    const canReadWell = await canAccessWell(
-      {
-        db,
-        session: { user: { id: session.user.id } },
-        userRoles,
-      },
-      wellId,
-    );
+    // Fetch user roles and target well metadata in parallel to avoid redundant sequential roundtrips
+    const [userRoles, [targetWell]] = await Promise.all([
+      getUserRoles(session.user.id),
+      db
+        .select({ id: well.id, districtId: well.districtId })
+        .from(well)
+        .where(eq(well.id, wellId))
+        .limit(1),
+    ]);
 
-    if (!canReadWell) {
-      return errorResponse(403, "FORBIDDEN", "Access to this well is denied", {
-        wellId,
-      });
+    const authCtx: AuthContext = {
+      db,
+      session: { user: { id: session.user.id } },
+      userRoles,
+    };
+
+    if (!hasRole(authCtx, "admin", "auditor")) {
+      const canReadWell =
+        targetWell != null &&
+        (await canAccessDistrict(authCtx, targetWell.districtId));
+
+      if (!canReadWell) {
+        return errorResponse(403, "FORBIDDEN", "Access to this well is denied", {
+          wellId,
+        });
+      }
     }
 
     const searchParams = Object.fromEntries(request.nextUrl.searchParams);
@@ -175,22 +187,16 @@ export async function GET(
 
     const { range, bucket, format, sensorType, compare } = parsedQuery.data;
 
-    const [existingWell] = await db
-      .select({ id: well.id })
-      .from(well)
-      .where(eq(well.id, wellId))
-      .limit(1);
-
-    if (!existingWell) {
+    if (!targetWell) {
       return errorResponse(404, "WELL_NOT_FOUND", "Well not found", { wellId });
     }
 
-    const currentRows = await fetchMetrics(wellId, range, bucket, sensorType);
-    let comparisonRows: typeof currentRows = [];
-
-    if (compare) {
-      comparisonRows = await fetchMetrics(wellId, range, bucket, sensorType, true);
-    }
+    const [currentRows, comparisonRows] = compare
+      ? await Promise.all([
+          fetchMetrics(wellId, range, bucket, sensorType),
+          fetchMetrics(wellId, range, bucket, sensorType, true),
+        ])
+      : [await fetchMetrics(wellId, range, bucket, sensorType), []];
 
     if (format === "csv") {
       return new NextResponse(toCsv(currentRows), {
