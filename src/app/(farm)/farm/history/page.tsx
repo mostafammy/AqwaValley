@@ -8,7 +8,7 @@ import { api } from "~/trpc/server";
 
 import { SignOutButton } from "~/app/_components/auth/SignOutButton";
 import { IrrigationHistoryTable } from "./_components/irrigation-history-table";
-import { HistoryChart } from "./_components/history-chart";
+import { HistoryChart } from "./_components/HistoryChartDynamic";
 
 async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
   const userRoles = await db
@@ -20,6 +20,8 @@ async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
   const roleTypes = userRoles.map((r) => r.type);
   return roleTypes.includes("admin") || roleTypes.includes("district_manager");
 }
+
+export const dynamic = "force-dynamic";
 
 export default async function HistoryPage() {
   const session = await getSession();
