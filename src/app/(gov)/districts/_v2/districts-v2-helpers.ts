@@ -266,3 +266,76 @@ export function shouldIgnoreKeyboardShortcut(target: EventTarget | null): boolea
   const tag = el.tagName?.toUpperCase();
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
+
+export const WELL_STATUS_META: Record<
+  WellWithTelemetryV2["status"],
+  {
+    label: string;
+    badgeClass: string;
+    dotColor: string;
+    barColor: string;
+  }
+> = {
+  active: {
+    label: "نشط",
+    badgeClass:
+      "bg-[var(--color-badge-ok-bg)] text-[var(--color-badge-ok-text)]",
+    dotColor: "var(--color-ok)",
+    barColor: "var(--color-ok)",
+  },
+  maintenance: {
+    label: "صيانة",
+    badgeClass:
+      "bg-[var(--color-badge-warn-bg)] text-[var(--color-badge-warn-text)]",
+    dotColor: "var(--color-warn)",
+    barColor: "var(--color-warn)",
+  },
+  restricted: {
+    label: "مقيد",
+    badgeClass:
+      "bg-[var(--color-badge-warn-bg)] text-[var(--color-badge-warn-text)]",
+    dotColor: "var(--color-warn)",
+    barColor: "var(--color-warn)",
+  },
+  offline: {
+    label: "متوقف",
+    badgeClass:
+      "bg-[var(--color-badge-danger-bg)] text-[var(--color-badge-danger-text)]",
+    dotColor: "var(--color-danger)",
+    barColor: "var(--color-danger)",
+  },
+  inactive: {
+    label: "غير نشط",
+    badgeClass:
+      "bg-[var(--color-badge-gray-bg)] text-[var(--color-badge-gray-text)]",
+    dotColor: "var(--color-light-text)",
+    barColor: "var(--color-light-text)",
+  },
+};
+
+export const VALVE_STATE_META: Record<
+  WellWithTelemetryV2["valveState"],
+  { label: string; toneClass: string }
+> = {
+  open: {
+    label: "مفتوح",
+    toneClass: "bg-[var(--color-teal-light)] text-[var(--color-ok-text)]",
+  },
+  auto: {
+    label: "تلقائي",
+    toneClass: "bg-[var(--color-blue-light)] text-[var(--color-info-text)]",
+  },
+  partially_open: {
+    label: "جزئي",
+    toneClass: "bg-[var(--color-badge-warn-bg)] text-[var(--color-warn-text)]",
+  },
+  closed: {
+    label: "مغلق",
+    toneClass: "bg-[var(--color-badge-gray-bg)] text-[var(--color-muted)]",
+  },
+};
+
+export function getWellCode(name: string): string {
+  const match = /\d+/.exec(name);
+  return match ? match[0].padStart(2, "0") : name.slice(0, 2);
+}
