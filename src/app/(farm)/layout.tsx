@@ -8,9 +8,9 @@ import { getUserRolePath } from "~/app/_actions/auth";
 import { ScrollReset } from "~/app/_components/layouts/ScrollReset";
 import { db } from "~/server/db";
 import { farm } from "~/server/db/schema";
-import { api } from "~/trpc/server";
 import Footer from "../_components/layouts/Footer";
 import { AmbientCanvas } from "~/app/_components/layouts/AmbientCanvas";
+import PageTransition from "../_components/PageTransition";
 
 /**
  * Render the farm portal layout for authenticated users with the farmer role.
@@ -56,17 +56,6 @@ export default async function FarmLayout({
 
   const currentFarm = farmRows[0];
 
-  // Fetch live weather based on farm's well coordinates
-  let weatherChip = "—";
-  try {
-    const weather = await api.weather.getCurrent({
-      farmId: currentFarm?.id,
-    });
-    weatherChip = weather.formatted;
-  } catch {
-    weatherChip = "الطقس غير متاح";
-  }
-
   return (
     <SidebarProvider>
       <div className="layout-root">
@@ -77,12 +66,14 @@ export default async function FarmLayout({
           userRole="FARMER"
           userInitials={initials}
           portalLabel={currentFarm?.name ?? "مزرعتي"}
-          weatherChip={weatherChip}
+          weatherFarmId={currentFarm?.id}
           showNotifications={false}
         />
         <div className="layout-content-row">
           <FarmSidebar />
-          <main className="layout-main">{children}</main>
+          <main className="layout-main">
+            <PageTransition>{children}</PageTransition>
+          </main>
         </div>
         <Footer />
       </div>
