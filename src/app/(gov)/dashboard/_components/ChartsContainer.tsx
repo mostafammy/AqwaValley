@@ -1,7 +1,8 @@
 import { db } from "~/server/db";
 import { sensorData, sensors, well, district, farm } from "~/server/db/schema";
 import { eq, sql, and, gte } from "drizzle-orm";
-import { DashboardCharts, type ConsumptionPoint, type DistributionPoint } from "./charts";
+import { type ConsumptionPoint, type DistributionPoint } from "./charts";
+import { DashboardCharts } from "./DashboardChartsDynamic";
 
 function computeInsight(data: ConsumptionPoint[]): string | null {
   const latest = data.at(-1);
