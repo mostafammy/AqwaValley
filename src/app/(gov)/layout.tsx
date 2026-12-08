@@ -7,6 +7,7 @@ import { getUserRolePath } from "~/app/_actions/auth";
 import { ScrollReset } from "~/app/_components/layouts/ScrollReset";
 import Footer from "../_components/layouts/Footer";
 import { AmbientCanvas } from "~/app/_components/layouts/AmbientCanvas";
+import PageTransition from "../_components/PageTransition";
 
 /**
  * Layout component that enforces government-portal access and renders the portal chrome around its children.
@@ -50,7 +51,9 @@ export default async function GovLayout({
         />
         <div className="layout-content-row">
           <GovSidebar />
-          <main className="layout-main">{children}</main>
+          <main className="layout-main">
+            <PageTransition>{children}</PageTransition>
+          </main>
         </div>
         <Footer />
       </div>
