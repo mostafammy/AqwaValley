@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ACCESSIBILITY_PRESETS,
   applySettingsToDom,
+  clearNotificationPrefsStorage,
   clearSettingsStorage,
+  DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_SETTINGS,
   loadFromStorage,
+  loadNotificationPrefsFromStorage,
+  NOTIFICATION_PREFS_STORAGE_KEY,
+  parseNotificationPrefs,
   parseSettings,
+  resolveActivePreset,
+  saveNotificationPrefsToStorage,
   saveToStorage,
   SETTINGS_STORAGE_KEY,
 } from "~/lib/settings-preferences";
@@ -71,5 +79,54 @@ describe("settings-preferences characterization", () => {
 
     clearSettingsStorage();
     expect(loadFromStorage()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("resolves accessibility presets and handles notification routing prefs safely", () => {
+    expect(ACCESSIBILITY_PRESETS.map((p) => p.id)).toEqual([
+      "standard",
+      "field-sun",
+      "focus",
+    ]);
+    expect(resolveActivePreset(DEFAULT_SETTINGS)).toBe("standard");
+    expect(
+      resolveActivePreset({
+        fontSize: "lg",
+        contrast: "high",
+        reduceMotion: false,
+      }),
+    ).toBe("field-sun");
+    expect(
+      resolveActivePreset({
+        fontSize: "xl",
+        contrast: "high",
+        reduceMotion: true,
+      }),
+    ).toBeNull();
+
+    expect(parseNotificationPrefs(null)).toEqual(DEFAULT_NOTIFICATION_PREFS);
+    expect(parseNotificationPrefs("{invalid")).toEqual(
+      DEFAULT_NOTIFICATION_PREFS,
+    );
+
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    });
+
+    const customNotif = {
+      ...DEFAULT_NOTIFICATION_PREFS,
+      dailyDigest: true,
+      quietHoursEnabled: true,
+    };
+    saveNotificationPrefsToStorage(customNotif);
+    expect(store.has(NOTIFICATION_PREFS_STORAGE_KEY)).toBe(true);
+    expect(loadNotificationPrefsFromStorage()).toEqual(customNotif);
+
+    clearNotificationPrefsStorage();
+    expect(loadNotificationPrefsFromStorage()).toEqual(
+      DEFAULT_NOTIFICATION_PREFS,
+    );
   });
 });
