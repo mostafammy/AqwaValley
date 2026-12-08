@@ -3,11 +3,16 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { variants } from "~/lib/motion";
+import { type RouterOutputs } from "~/trpc/react";
 import { ReportDetailModal } from "./ReportDetailModal";
 import { ReportGenerator } from "./ReportGenerator";
 import { ReportsTable } from "./ReportsTable";
 
-export function ReportsClient() {
+export function ReportsClient({
+  initialJobs,
+}: {
+  initialJobs?: RouterOutputs["reports"]["listJobs"];
+}) {
   const [viewingReportId, setViewingReportId] = useState<string | null>(null);
 
   return (
@@ -36,7 +41,10 @@ export function ReportsClient() {
         </motion.div>
 
         <motion.div variants={variants.fadeSlideUp}>
-          <ReportsTable onViewReport={setViewingReportId} />
+          <ReportsTable
+            onViewReport={setViewingReportId}
+            initialData={initialJobs}
+          />
         </motion.div>
       </div>
 
