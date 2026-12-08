@@ -1200,6 +1200,42 @@ html[data-font-size="md"] { font-size: 15px; }
 html[data-font-size="lg"] { font-size: 17px; }
 html[data-font-size="xl"] { font-size: 19px; }
 
+/* ═══════════════════════════════════════════════════
+   SETTINGS: High Contrast Mode (WCAG AAA)
+   Applied via data-contrast="high" on <html>
+   ═══════════════════════════════════════════════════ */
+html[data-contrast="high"] {
+  --color-bg: #ffffff;
+  --color-bg-2: #f1f5f9;
+  --color-card: #ffffff;
+  --color-text: #000000;
+  --color-muted: #0f172a;
+  --color-text-muted: #0f172a;
+  --color-light-text: #1e293b;
+  --color-border: #0f172a;
+  --color-border-2: #000000;
+  --color-border-card: #0f172a;
+  --color-blue: #004e89;
+  --color-blue-2: #003b6b;
+  --color-btn-primary-bg: #004e89;
+  --color-btn-primary-hover: #003561;
+  --color-teal: #046c4e;
+}
+
+html[data-contrast="high"] .card,
+html[data-contrast="high"] [data-high-contrast-surface="true"] {
+  border-width: 2px !important;
+  border-color: #0f172a !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+html[data-contrast="high"] *:focus-visible {
+  outline: 3px solid #004e89 !important;
+  outline-offset: 2px !important;
+}
+
 
 
 /* ═══════════════════════════════════════════════════
