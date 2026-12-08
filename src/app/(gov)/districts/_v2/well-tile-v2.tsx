@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { AlertTriangle, Radio, Activity } from "lucide-react";
 import { cn } from "~/lib/utils";
 import {
@@ -44,15 +45,22 @@ export function WellTileV2({
       type="button"
       onClick={onClick}
       aria-pressed={isSelected}
-      className={cn(
-        "group relative flex h-full min-h-[172px] w-full cursor-pointer flex-col justify-between rounded-[var(--radius-card)] border p-4 text-right shadow-[var(--shadow-card-resting)] transition-all duration-150 ease-out outline-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] focus-visible:ring-2 focus-visible:ring-[var(--color-blue)] focus-visible:ring-offset-2",
-        isSelected
-          ? "border-[var(--color-blue)] bg-[var(--color-blue-light)]/40 ring-1 ring-[var(--color-blue)]"
-          : isOffline
-            ? "border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)]/20"
-            : "border-[var(--color-border)] bg-[var(--color-card)] hover:border-[var(--color-border-2)]",
-      )}
+      className="group block h-full w-full cursor-pointer text-right outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-blue)] focus-visible:ring-offset-2 rounded-[var(--radius-card)]"
     >
+      <motion.div
+        layoutId={`v2-well-card-${well.id}`}
+        transition={{
+          layout: { type: "spring", stiffness: 360, damping: 32 },
+        }}
+        className={cn(
+          "relative flex h-full min-h-[172px] w-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card-resting)] transition-[transform,box-shadow,border-color] duration-150 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[var(--shadow-card-hover)]",
+          isSelected
+            ? "border-[var(--color-blue)] bg-[var(--color-blue-light)]/40 ring-1 ring-[var(--color-blue)]"
+            : isOffline
+              ? "border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)]/20"
+              : "border-[var(--color-border)] bg-[var(--color-card)] group-hover:border-[var(--color-border-2)]",
+        )}
+      >
       {/* Header: Code + Name + Status Pill */}
       <div className="flex w-full items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -199,6 +207,7 @@ export function WellTileV2({
           </span>
         </div>
       </div>
+      </motion.div>
     </button>
   );
 }

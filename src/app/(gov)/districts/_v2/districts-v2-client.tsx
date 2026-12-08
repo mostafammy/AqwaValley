@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MotionConfig } from "framer-motion";
+import { LayoutGroup, MotionConfig } from "framer-motion";
 import { CenterListV2 } from "./center-list-v2";
 import {
   computeGovernorateSummary,
@@ -140,7 +140,8 @@ export function DistrictsV2Client({ districts }: DistrictsV2ClientProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="space-y-5" data-testid="districts-v2-root">
+      <LayoutGroup>
+        <div className="space-y-5" data-testid="districts-v2-root">
         {/* Subheader Meta & V2 Indicator */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium text-[var(--color-text-muted)] sm:text-sm tabular-nums">
@@ -201,14 +202,15 @@ export function DistrictsV2Client({ districts }: DistrictsV2ClientProps) {
           />
         </div>
 
-        {/* RTL Slide-Over Inspection Drawer */}
+        {/* Centered Card-Morph Inspection Modal */}
         <WellInspectorDrawerV2
           well={expandedWell}
           filteredWells={filteredWells}
           onSelectWell={setExpandedWellId}
           onClose={() => setExpandedWellId(null)}
         />
-      </div>
+        </div>
+      </LayoutGroup>
     </MotionConfig>
   );
 }

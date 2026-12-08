@@ -54,7 +54,7 @@ export function WellInspectorDrawerV2({
   onClose,
 }: WellInspectorDrawerV2Props) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -141,29 +141,29 @@ export function WellInspectorDrawerV2({
   return createPortal(
     <AnimatePresence>
       {well && statusMeta && valveMeta && (
-        <div className="fixed inset-0 z-[2000] flex justify-end">
+        <div className="fixed inset-0 z-[2000] flex items-center justify-center p-0 sm:p-4 md:p-8">
           {/* Backdrop Scrim */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.22 }}
             onClick={onClose}
             aria-hidden="true"
-            className="fixed inset-0 bg-[rgba(10,22,40,0.45)] backdrop-blur-sm"
+            className="fixed inset-0 bg-[rgba(10,22,40,0.45)] backdrop-blur-md"
           />
 
-          {/* RTL Left-Edge Slide-Over Sheet */}
-          <motion.aside
+          {/* Centered Card-Morph Inspection Modal */}
+          <motion.div
             ref={dialogRef}
+            layoutId={`v2-well-card-${well.id}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="well-inspector-title"
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ type: "spring", stiffness: 360, damping: 36 }}
-            className="relative z-10 flex h-full w-full max-w-2xl flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] shadow-[var(--shadow-modal)]"
+            transition={{
+              layout: { type: "spring", stiffness: 360, damping: 32 },
+            }}
+            className="relative z-10 flex h-full w-full max-w-4xl flex-col overflow-hidden bg-[var(--color-card)] shadow-[var(--shadow-modal)] sm:h-[88vh] sm:rounded-[24px] sm:border sm:border-[var(--color-border)]"
           >
             {/* Header */}
             <header className="flex shrink-0 flex-col gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/50 p-4 sm:p-6">
@@ -265,8 +265,14 @@ export function WellInspectorDrawerV2({
               </div>
             </header>
 
-            {/* Scrollable Body */}
-            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+            {/* Scrollable Body (fades in after card morph to prevent reflow jank) */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={{ delay: 0.12, duration: 0.2 }}
+              className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
+            >
               {/* 4 Telemetry Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3.5">
@@ -352,7 +358,7 @@ export function WellInspectorDrawerV2({
                 depthM={well.depthM}
                 currentValue={well.levelPct}
               />
-            </div>
+            </motion.div>
 
             {/* Sticky Operational Footer */}
             <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-bg)]/50 px-4 py-3 sm:px-6">
@@ -384,7 +390,7 @@ export function WellInspectorDrawerV2({
                 تنقل سريع: ← → · إغلاق: Esc
               </span>
             </footer>
-          </motion.aside>
+          </motion.div>
         </div>
       )}
     </AnimatePresence>,
