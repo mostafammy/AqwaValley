@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { Button } from "~/app/_components/UI/Button";
 import { Card, CardFooter } from "~/app/_components/UI/Card";
 import { useClickOutside } from "~/lib/hooks";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import {
   USERS_PAGE_SIZE,
   type UserListItem,
@@ -17,16 +17,25 @@ import { UserDetailModal } from "./UserDetailModal";
 import { UserMobileCard } from "./UserMobileCard";
 import { UserTableRow } from "./UserTableRow";
 
-export function UserListDirectory() {
+export function UserListDirectory({
+  initialData,
+}: {
+  initialData?: RouterOutputs["users"]["listAll"];
+}) {
   const [page, setPage] = useState(1);
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
 
   const ctx = api.useUtils();
-  const { data, isLoading } = api.users.listAll.useQuery({
-    page,
-    pageSize: USERS_PAGE_SIZE,
-  });
+  const { data, isLoading } = api.users.listAll.useQuery(
+    {
+      page,
+      pageSize: USERS_PAGE_SIZE,
+    },
+    {
+      initialData: page === 1 ? initialData : undefined,
+    },
+  );
   const deactivateMut = api.users.deactivate.useMutation({
     onSuccess: () => {
       void ctx.users.listAll.invalidate();
