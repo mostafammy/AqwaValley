@@ -1,4 +1,5 @@
 import { type InferSelectModel } from "drizzle-orm";
+import { formatThresholdAlertMessage } from "~/lib/utils";
 import { type alertRule, type alertSeverityEnum } from "~/server/db/schema";
 
 type AlertRule = InferSelectModel<typeof alertRule>;
@@ -69,7 +70,12 @@ export function evaluateRules(
         alertRuleId: rule.id,
         type: "threshold_breach",
         severity: rule.severity,
-        message: `${reading.type} value ${reading.value} ${rule.operator} ${threshold} (rule: ${rule.id})`,
+        message: formatThresholdAlertMessage({
+          sensorType: reading.type,
+          value: reading.value,
+          operator: rule.operator,
+          threshold,
+        }),
         value: reading.value,
         threshold,
         createdByUserId: rule.createdByUserId,
