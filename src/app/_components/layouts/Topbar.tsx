@@ -19,6 +19,7 @@ interface TopbarProps {
   userInitials?: string;
   portalLabel?: string;
   weatherChip?: string;
+  weatherFarmId?: string;
   showNotifications?: boolean;
 }
 
@@ -28,6 +29,7 @@ function TopbarBase({
   userInitials = "م.أ",
   portalLabel = "نظام إدارة الموارد المائية",
   weatherChip,
+  weatherFarmId,
   showNotifications = true,
 }: TopbarProps) {
   const { toggleMobile } = useSidebar();
@@ -38,6 +40,18 @@ function TopbarBase({
   const { data: notifCount = 0 } = api.alerts.count.useQuery(undefined, {
     refetchInterval: 30000,
   });
+
+  const { data: liveWeather } = api.weather.getCurrent.useQuery(
+    { farmId: weatherFarmId },
+    {
+      enabled: Boolean(weatherFarmId) && !weatherChip,
+      staleTime: 5 * 60 * 1000,
+      retry: false,
+    },
+  );
+
+  const resolvedWeatherChip =
+    weatherChip ?? (weatherFarmId ? (liveWeather?.formatted ?? "—") : undefined);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -96,9 +110,9 @@ function TopbarBase({
       </div>
 
       <div className="mr-auto flex items-center gap-2 sm:gap-4">
-        {weatherChip && (
+        {resolvedWeatherChip && (
           <div className="hidden items-center gap-2 rounded-full border border-sky-100 bg-sky-50 px-4 py-1.5 text-[13px] font-bold text-sky-700 shadow-sm sm:flex">
-            {weatherChip}
+            {resolvedWeatherChip}
           </div>
         )}
 
