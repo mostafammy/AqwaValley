@@ -19,7 +19,7 @@ import {
 
 import { useIntersectionObserver } from "~/lib/hooks";
 import { tapFeedback } from "~/lib/motion";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import ForecastLoading from "../loading";
 import { getScenarioBarColor } from "./forecast-helpers";
 import { ForecastScenariosTable } from "./ForecastScenariosTable";
@@ -32,18 +32,27 @@ interface District {
 
 interface ForecastPageClientProps {
   districts: District[];
+  initialForecast?: RouterOutputs["forecast"]["getDistrictForecast"];
 }
 
-export function ForecastPageClient({ districts }: ForecastPageClientProps) {
+export function ForecastPageClient({
+  districts,
+  initialForecast,
+}: ForecastPageClientProps) {
   const { targetRef, isVisible } = useIntersectionObserver();
+  const initialDistrictId = districts[0]?.id ?? "";
   const [selectedDistrictId, setSelectedDistrictId] = useState<string>(
-    districts[0]?.id ?? "",
+    initialDistrictId,
   );
 
   const { data: forecast, isLoading } =
     api.forecast.getDistrictForecast.useQuery(
       { districtId: selectedDistrictId },
-      { enabled: !!selectedDistrictId },
+      {
+        enabled: !!selectedDistrictId,
+        initialData:
+          selectedDistrictId === initialDistrictId ? initialForecast : undefined,
+      },
     );
 
   const { summary, monthlyPredictions, scenarios } = forecast ?? {};
