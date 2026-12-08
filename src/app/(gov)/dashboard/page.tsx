@@ -11,6 +11,7 @@ import {
 } from "~/app/_components/layouts/StaggerContainer";
 
 export const metadata = { title: "لوحة التحكم | AquaValley" };
+export const dynamic = "force-dynamic";
 
 export default function GovDashboardPage() {
   return (
