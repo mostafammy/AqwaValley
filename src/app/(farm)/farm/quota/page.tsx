@@ -8,7 +8,7 @@ import { api } from "~/trpc/server";
 
 import { SignOutButton } from "~/app/_components/auth/SignOutButton";
 import { QuotaKpis } from "./_components/quota-kpis";
-import { QuotaUsageChart } from "./_components/quota-usage-chart";
+import { QuotaUsageChart } from "./_components/QuotaUsageChartDynamic";
 import { QuotaHistoryTable } from "./_components/quota-history-table";
 
 async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
@@ -21,6 +21,8 @@ async function hasAdminOrManagerRole(userId: string): Promise<boolean> {
   const roleTypes = userRoles.map((r) => r.type);
   return roleTypes.includes("admin") || roleTypes.includes("district_manager");
 }
+
+export const dynamic = "force-dynamic";
 
 export default async function QuotaPage() {
   const session = await getSession();
