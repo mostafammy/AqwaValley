@@ -29,7 +29,7 @@ async function ForecastContent() {
 
 export default function ForecastPage() {
   return (
-    <div className="min-w-0 space-y-3 overflow-x-hidden md:space-y-6" dir="rtl">
+    <div className="min-w-0 space-y-4 overflow-x-hidden md:space-y-6" dir="rtl">
       <div>
         <h1 className="text-xl leading-tight font-bold break-words sm:text-2xl md:text-3xl">
           التوقعات المائية

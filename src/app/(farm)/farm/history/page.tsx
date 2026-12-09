@@ -125,7 +125,7 @@ export default async function HistoryPage() {
 
   return (
     <div
-      className="space-y-6 p-4 md:space-y-8 md:p-6"
+      className="space-y-6 md:space-y-8"
       dir="rtl"
       style={{ animation: "fadeSlideUp 0.7s ease-out both" }}
     >

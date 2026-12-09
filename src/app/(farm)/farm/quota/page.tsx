@@ -112,7 +112,7 @@ export default async function QuotaPage() {
 
   return (
     <div
-      className="mx-auto w-full max-w-screen-2xl space-y-6 overflow-x-hidden p-4 md:space-y-8 md:p-6"
+      className="w-full space-y-6 overflow-x-hidden md:space-y-8"
       dir="rtl"
     >
       {/* Header */}

@@ -162,7 +162,7 @@ export default async function FarmDashboardPage() {
 
   return (
     <StaggerContainer
-      className="space-y-6 p-4 md:p-6 lg:space-y-8 lg:p-8"
+      className="space-y-6 lg:space-y-8"
       dir="rtl"
     >
       <StaggerItem>

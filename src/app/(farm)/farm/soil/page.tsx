@@ -151,7 +151,7 @@ export default async function SoilPage() {
   const refreshKey = Date.now();
 
   return (
-    <div className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-6 md:space-y-10 md:p-8" dir="rtl">
+    <div className="w-full space-y-6 sm:space-y-8 md:space-y-10" dir="rtl">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:gap-6 md:flex-row md:items-end">
         <div className="min-w-0">

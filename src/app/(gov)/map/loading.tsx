@@ -2,7 +2,7 @@ import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export default function MapLoading() {
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-6 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500" dir="rtl">
       {/* Header skeleton */}
       <div className="flex items-center justify-between">
         <div className="space-y-2">

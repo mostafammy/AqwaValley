@@ -2,7 +2,7 @@ import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export default function ReportsLoading() {
   return (
-    <div className="space-y-4 p-4 md:p-6" dir="rtl">
+    <div className="space-y-4" dir="rtl">
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="h-8 w-24" />

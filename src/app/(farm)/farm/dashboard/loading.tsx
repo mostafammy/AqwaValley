@@ -2,7 +2,7 @@ import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export default function FarmDashboardLoading() {
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl">
       <div>
         <Skeleton className="h-8 w-48 mb-2" />
         <Skeleton className="h-4 w-64" />
