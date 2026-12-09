@@ -72,6 +72,9 @@ export class PostgresAdapter implements DataSourceAdapter {
       .where(
         and(
           inArray(sensors.wellId, wellIds),
+          // The aquifer forecast trains on water-level depth only. Mixing in
+          // flow/pressure/humidity readings would corrupt the regression.
+          eq(sensors.type, "water_level"),
           gte(sensorData.timestamp, window.start),
           lte(sensorData.timestamp, window.end),
         ),

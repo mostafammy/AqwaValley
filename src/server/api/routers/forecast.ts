@@ -4,7 +4,7 @@ import {
   operatorProcedure,
   viewerProcedure,
 } from "~/server/api/trpc";
-import { getDistrictForecast } from "~/server/services/forecastService";
+import { getDistrictAquiferForecastView } from "~/server/services/forecast/districtForecastView";
 import { createForecastRuntime } from "~/server/services/forecast/runtime";
 import { requireDistrictAccess } from "~/server/lib/abac";
 
@@ -15,8 +15,10 @@ export const forecastRouter = createTRPCRouter({
       // Ensure the user has access to this district
       await requireDistrictAccess(ctx, input.districtId);
 
-      // Fetch the forecast data (currently mocked in the service)
-      return getDistrictForecast(ctx.db, input.districtId);
+      // Read-only forecast computed by the real engine (regression + intervals
+      // + SQ13 risk). Falls back to configured aquifer parameters, with
+      // provenance returned to the client, when telemetry is unusable.
+      return getDistrictAquiferForecastView(ctx.db, input.districtId);
     }),
 
   getDistrictAquiferForecast: operatorProcedure
