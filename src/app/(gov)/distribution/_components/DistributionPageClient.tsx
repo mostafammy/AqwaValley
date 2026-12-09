@@ -1,8 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { Skeleton } from "~/app/_components/UI/Skeleton";
 import {
   Area,
   AreaChart,
@@ -21,13 +19,6 @@ import {
 
 import { useIntersectionObserver } from "~/lib/hooks";
 
-const ConsumerTypeChart = dynamic(
-  () => import("./ConsumerTypeChart").then((m) => m.ConsumerTypeChart),
-  {
-    ssr: false,
-    loading: () => <Skeleton className="h-64 w-full rounded-xl" />,
-  },
-);
 import {
   buildDistributionViewModel,
   PIE_COLORS,
@@ -216,8 +207,7 @@ export function DistributionPageClient({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
-        <ConsumerTypeChart />
+      <div className="grid grid-cols-1 gap-4 sm:gap-5">
         <div
           ref={barRef}
           className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-5"
