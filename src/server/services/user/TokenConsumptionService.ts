@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import bcryptjs from "bcryptjs";
+import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 
 import type { DrizzleDB } from "~/server/db";
@@ -9,7 +9,6 @@ import { RawToken } from "~/server/services/token/RawToken";
 import { InvitationIssuer } from "./InvitationIssuer";
 import { OutboxEnqueuer } from "./OutboxEnqueuer";
 
-const BCRYPT_ROUNDS = 12;
 const SUPPORT_EMAIL = "support@aqwavalley.gov.eg";
 
 export class TokenConsumptionService {
@@ -88,7 +87,9 @@ export class TokenConsumptionService {
     }
 
     // Hash password before touching DB so token is not burned if hashing fails.
-    const passwordHash = await bcryptjs.hash(params.newPassword, BCRYPT_ROUNDS);
+    // Must use Better Auth's scrypt hasher — its sign-in verifier cannot read
+    // bcrypt hashes, which silently locked invited/reset users out.
+    const passwordHash = await hashPassword(params.newPassword);
 
     await this.db.transaction(async (tx) => {
       const accepted = await this.issuer.accept(invitation.id, tx);

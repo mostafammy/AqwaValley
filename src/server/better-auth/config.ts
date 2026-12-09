@@ -15,7 +15,10 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg", // or "pg" or "mysql"
   }),
-  disabledPaths: ["/is-username-available"],
+  // Public self-registration is disabled at the HTTP layer. Admin provisioning
+  // still works because it calls `auth.api.signUpEmail` directly (server-side),
+  // which bypasses the HTTP router where `disabledPaths` is enforced.
+  disabledPaths: ["/is-username-available", "/sign-up/email"],
   emailAndPassword: {
     enabled: true,
   },

@@ -10,7 +10,7 @@ const {
   mockRevokeAllPendingForUser,
   mockEnqueue,
   mockEnqueueTyped,
-  mockBcryptHash,
+  mockHashPassword,
 } = vi.hoisted(() => ({
   mockIssue: vi.fn(),
   mockFindByTokenHash: vi.fn(),
@@ -19,7 +19,7 @@ const {
   mockRevokeAllPendingForUser: vi.fn(),
   mockEnqueue: vi.fn(),
   mockEnqueueTyped: vi.fn(),
-  mockBcryptHash: vi.fn(async () => "hashed-pw"),
+  mockHashPassword: vi.fn(async () => "hashed-pw"),
 }));
 
 vi.mock("~/env", () => ({
@@ -55,9 +55,9 @@ vi.mock("~/server/services/user/OutboxEnqueuer", () => ({
   },
 }));
 
-vi.mock("bcryptjs", () => ({
-  default: { hash: mockBcryptHash },
-  hash: mockBcryptHash,
+vi.mock("better-auth/crypto", () => ({
+  hashPassword: mockHashPassword,
+  verifyPassword: vi.fn(),
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
