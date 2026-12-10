@@ -1139,7 +1139,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
+  /* Keep the brand slate for text-muted: the shadcn `--muted` token is a
+     near-white surface color (oklch(0.97 0 0)), which made every
+     `text-[var(--color-muted)]` label invisible on white cards. */
+  --color-muted: #475569;
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
