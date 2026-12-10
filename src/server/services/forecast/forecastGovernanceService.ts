@@ -13,6 +13,12 @@ type Db = typeof DbInstance;
 export interface DistrictGovernanceSnapshot {
   source: "persisted_ml_run" | "calibrated_baseline";
   districtId: string;
+  hydrologyInputs: {
+    baselineDepthM: number;
+    annualDepletionRateM: number;
+    safeYieldM3Yr: number | null;
+    criticalThresholdPct: number;
+  };
   model: {
     id: string | null;
     approvalState: string;
@@ -37,7 +43,9 @@ export interface DistrictGovernanceSnapshot {
   };
 }
 
-function toNumberOrNull(value: string | number | null | undefined): number | null {
+function toNumberOrNull(
+  value: string | number | null | undefined,
+): number | null {
   if (value == null) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -75,7 +83,10 @@ export async function getDistrictGovernanceSnapshot(
     db
       .select({
         id: district.id,
+        baselineDepthM: district.baselineDepthM,
         annualDepletionRateM: district.annualDepletionRateM,
+        safeYieldM3Yr: district.safeYieldM3Yr,
+        criticalThresholdPct: district.criticalThresholdPct,
       })
       .from(district)
       .where(eq(district.id, districtId))
@@ -109,16 +120,28 @@ export async function getDistrictGovernanceSnapshot(
     throw new Error("District not found");
   }
 
+  const baselineDepthM = Number(d.baselineDepthM ?? 120);
+  const annualDepletionRateM = Number(d.annualDepletionRateM ?? 0.85);
+  const safeYieldM3Yr = toNumberOrNull(d.safeYieldM3Yr);
+  const criticalThresholdPct = Number(d.criticalThresholdPct ?? 85);
+
+  const hydrologyInputs = {
+    baselineDepthM,
+    annualDepletionRateM,
+    safeYieldM3Yr,
+    criticalThresholdPct,
+  };
+
   const latestModel = latestModels[0];
   const compositeFlag =
     latestRiskFlags.find((flag) => flag.flagType === "composite") ??
     latestRiskFlags[0];
 
   if (!latestModel || !compositeFlag) {
-    const rate = Number(d.annualDepletionRateM ?? 0.85);
     return {
       source: "calibrated_baseline",
       districtId,
+      hydrologyInputs,
       model: {
         id: null,
         approvalState: "calibrated_baseline",
@@ -126,7 +149,7 @@ export async function getDistrictGovernanceSnapshot(
         sampleCount: null,
         dataCompletenessPct: null,
         outlierRatioPct: null,
-        slope: rate,
+        slope: annualDepletionRateM,
         trainedAt: null,
       },
       latestRun: {
@@ -137,9 +160,9 @@ export async function getDistrictGovernanceSnapshot(
         completedAt: null,
       },
       risk: {
-        compositeLevel: deriveBaselineRiskLevel(rate),
-        reasonCodes: deriveBaselineReasonCodes(rate),
-        plausibilityPolicyVersion: "hydrology-v1-baseline",
+        compositeLevel: deriveBaselineRiskLevel(annualDepletionRateM),
+        reasonCodes: deriveBaselineReasonCodes(annualDepletionRateM),
+        plausibilityPolicyVersion: "المرجع الهيدرولوجي المعتمد",
       },
     };
   }
@@ -155,6 +178,7 @@ export async function getDistrictGovernanceSnapshot(
   return {
     source: "persisted_ml_run",
     districtId,
+    hydrologyInputs,
     model: {
       id: latestModel.id,
       approvalState: latestModel.approvalState,
