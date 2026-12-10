@@ -21,7 +21,7 @@ export function ReportsV2Client({
   const ctrl = useReportsV2Controller(initialJobs);
 
   return (
-    <div className="space-y-6 p-4 md:p-6" dir="rtl">
+    <div className="w-full space-y-6" dir="rtl">
       <ReportsCommandHeader
         hasQueuedJobs={ctrl.hasQueuedJobs}
         isRunningMonthlyPack={ctrl.isRunningMonthlyPack}
