@@ -67,7 +67,10 @@ async function ForecastContent() {
 
 export default function ForecastPage() {
   return (
-    <div className="min-w-0 space-y-3 overflow-x-hidden md:space-y-6" dir="rtl">
+    <div
+      className="w-full min-w-0 space-y-5 px-3 py-4 sm:px-5 sm:py-5 md:space-y-6 md:p-6"
+      dir="rtl"
+    >
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
         <ForecastContent />
       </Suspense>
