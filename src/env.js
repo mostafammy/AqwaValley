@@ -108,7 +108,11 @@ export const env = createEnv({
    */
   runtimeEnv: {
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
-    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+    BETTER_AUTH_URL:
+      process.env.BETTER_AUTH_URL ||
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : undefined),
     DATABASE_URL: process.env.DATABASE_URL,
     OPENWEATHER_API_KEY: process.env.OPENWEATHER_API_KEY,
     NODE_ENV: process.env.NODE_ENV,
