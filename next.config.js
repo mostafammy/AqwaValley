@@ -7,10 +7,7 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 /** @type {import("next").NextConfig} */
 const config = {
-  output: "standalone",
-  outputFileTracingIncludes: {
-    "*": ["./node_modules/pdfkit/js/data/*.afm"],
-  },
+  output: process.env.VERCEL ? undefined : "standalone",
   outputFileTracingExcludes: {
     "*": ["**/.pnpm-store/**", "**/pnpm/store/**"],
   },
