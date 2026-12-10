@@ -99,14 +99,14 @@ export function ReportDossierDrawerV2({
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="rounded-xl bg-[var(--color-blue-light)] p-2 text-[var(--color-blue)]">
+            <div className="rounded-xl bg-[#ebf4fb] p-2 text-[#1d6fa8]">
               <FileText className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-[var(--color-navy)]">
+              <h3 className="text-sm font-black text-[#0a1628]">
                 ملف التقرير وسجل التوثيق
               </h3>
-              <p className="font-mono text-[11px] font-semibold text-[var(--color-muted)]">
+              <p className="font-mono text-[11px] font-semibold text-slate-500">
                 {jobId}
               </p>
             </div>
@@ -115,7 +115,7 @@ export function ReportDossierDrawerV2({
             type="button"
             onClick={onClose}
             aria-label="إغلاق الدرج"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-[var(--color-navy)] transition-colors hover:bg-slate-200"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-[#0a1628] transition-colors hover:bg-slate-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -137,9 +137,9 @@ export function ReportDossierDrawerV2({
           ) : (
             <>
               {/* Status & Live Pipeline */}
-              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-[#f8fafc] p-4">
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[var(--color-muted)]">
+                  <span className="text-xs font-bold text-slate-600">
                     الحالة الحالية
                   </span>
                   <Badge
@@ -184,10 +184,10 @@ export function ReportDossierDrawerV2({
                     key={item.label}
                     className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
                   >
-                    <p className="text-[10px] font-extrabold text-[var(--color-muted)]">
+                    <p className="text-[10px] font-extrabold text-slate-500">
                       {item.label}
                     </p>
-                    <p className="mt-1 text-sm font-bold text-[var(--color-navy)]">
+                    <p className="mt-1 text-sm font-bold text-[#0a1628]">
                       {item.value}
                     </p>
                   </div>
@@ -196,8 +196,8 @@ export function ReportDossierDrawerV2({
 
               {/* Governance Lineage Ledger */}
               <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--color-navy)]">
-                  <ShieldCheck className="h-4 w-4 text-[var(--color-teal)]" />
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#0a1628]">
+                  <ShieldCheck className="h-4 w-4 text-[#0d9e7e]" />
                   <span>سلسلة التوثيق والسياسات (Governance Lineage)</span>
                 </div>
                 <div className="divide-y divide-slate-100 text-xs">
@@ -211,20 +211,20 @@ export function ReportDossierDrawerV2({
                       key={row.key}
                       className="flex items-center justify-between gap-2 py-2"
                     >
-                      <span className="font-semibold text-[var(--color-muted)]">
+                      <span className="font-semibold text-slate-600">
                         {row.label}
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleCopy(row.key, row.value)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-[var(--color-navy)] transition-colors hover:bg-slate-200"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-[#0a1628] transition-colors hover:bg-slate-200"
                         title="نسخ"
                       >
                         <span>{row.value}</span>
                         {copiedKey === row.key ? (
-                          <Check className="h-3 w-3 text-[var(--color-teal)]" />
+                          <Check className="h-3 w-3 text-[#0d9e7e]" />
                         ) : (
-                          <Copy className="h-3 w-3 text-[var(--color-muted)]" />
+                          <Copy className="h-3 w-3 text-slate-500" />
                         )}
                       </button>
                     </div>
@@ -244,11 +244,11 @@ export function ReportDossierDrawerV2({
 
               {/* Artifacts */}
               <div className="space-y-2.5">
-                <h4 className="text-xs font-extrabold text-[var(--color-navy)]">
+                <h4 className="text-xs font-extrabold text-[#0a1628]">
                   الملفات المستخرجة المتاحة
                 </h4>
                 {data.artifacts.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center text-xs font-semibold text-[var(--color-muted)]">
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center text-xs font-semibold text-slate-500">
                     لا توجد ملفات جاهزة للتحميل بعد
                   </div>
                 ) : (
@@ -259,11 +259,11 @@ export function ReportDossierDrawerV2({
                         className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-3.5"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="rounded-lg bg-[var(--color-blue-light)] px-2.5 py-1 text-xs font-extrabold text-[var(--color-blue)] uppercase">
+                          <span className="rounded-lg bg-[#ebf4fb] px-2.5 py-1 text-xs font-extrabold text-[#1d6fa8] uppercase">
                             {artifact.format}
                           </span>
                           {artifact.fileSizeBytes && (
-                            <span className="font-mono text-xs font-semibold text-[var(--color-muted)]">
+                            <span className="font-mono text-xs font-semibold text-slate-600">
                               {formatArtifactSizeKb(artifact.fileSizeBytes)}
                             </span>
                           )}
@@ -276,7 +276,7 @@ export function ReportDossierDrawerV2({
                               onDownloadArtifact(artifact.id, artifact.format)
                             }
                             disabled={downloadingId === artifact.id}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--color-blue)] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#1a5f92] disabled:opacity-60"
+                            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#1d6fa8] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#165a8a] disabled:cursor-wait disabled:opacity-75"
                           >
                             {downloadingId === artifact.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -304,11 +304,11 @@ export function ReportDossierDrawerV2({
         </div>
 
         {/* Drawer Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-[#f8fafc] px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[var(--color-navy)] transition-colors hover:bg-slate-50"
+            className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#0a1628] transition-colors hover:bg-slate-50"
           >
             إغلاق
           </button>
@@ -323,7 +323,7 @@ export function ReportDossierDrawerV2({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50"
                 >
                   <Trash2 className="h-4 w-4" />
                   <span>حذف من السجل</span>
@@ -345,14 +345,14 @@ export function ReportDossierDrawerV2({
                       })
                     }
                     disabled={isDeletingJob}
-                    className="min-h-[44px] rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+                    className="min-h-[44px] cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
                   >
                     {isDeletingJob ? "جاري الحذف..." : "تأكيد الحذف"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[var(--color-navy)] hover:bg-slate-50"
+                    className="min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#0a1628] hover:bg-slate-50"
                   >
                     إلغاء
                   </button>
