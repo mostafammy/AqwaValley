@@ -1,168 +1,329 @@
 "use client";
 
-import { Card } from "~/app/_components/UI/Card";
-import type {
-  SimulatedForecastPoint,
-  SimulationMetrics,
-} from "./types";
+import { useState } from "react";
+import { Layers, Sparkles } from "lucide-react";
+
+import type { HorizonMonths, SimulationMetrics } from "./types";
 
 interface AquiferStrataVisualProps {
   districtName: string;
   currentLevelM: number;
-  activePoint?: SimulatedForecastPoint;
+  horizonMonths: HorizonMonths;
   metrics: SimulationMetrics;
+  onQuickConserve: (targetPct: number) => void;
 }
 
-function toColumnPct(depthM: number, maxScaleM: number): number {
-  if (maxScaleM <= 0) return 0;
-  return Math.min(92, Math.max(8, (depthM / maxScaleM) * 100));
+type LayerFocus = "current" | "baseline" | "simulated" | "critical";
+
+function clampPct(val: number, min = 18, max = 88): number {
+  return Math.min(max, Math.max(min, val));
 }
 
 export function AquiferStrataVisual({
   districtName,
   currentLevelM,
-  activePoint,
+  horizonMonths,
   metrics,
+  onQuickConserve,
 }: AquiferStrataVisualProps) {
-  const baselineAtPlayhead =
-    activePoint?.predictedLevel ?? metrics.horizonBaselineLevelM;
-  const simulatedAtPlayhead =
-    activePoint?.simulatedLevel ?? metrics.horizonSimulatedLevelM;
-  const depthSavedAtPlayhead = Math.max(
-    0,
-    baselineAtPlayhead - simulatedAtPlayhead,
-  );
-  const monthLabel = activePoint
-    ? `شهر ${activePoint.monthIndex}`
-    : "نهاية الأفق";
+  const [focusedLayer, setFocusedLayer] = useState<LayerFocus>("simulated");
 
-  const maxScaleM = Math.max(metrics.criticalDepthM + 20, currentLevelM + 30);
-  const baselinePct = toColumnPct(baselineAtPlayhead, maxScaleM);
-  const simulatedPct = toColumnPct(simulatedAtPlayhead, maxScaleM);
-  const criticalPct = toColumnPct(metrics.criticalDepthM, maxScaleM);
+  const baselineAtHorizon = metrics.horizonBaselineLevelM;
+  const simulatedAtHorizon = metrics.horizonSimulatedLevelM;
+  const depthSaved = metrics.depthSavedAtHorizonM;
+  const horizonLabel = `${horizonMonths} شهر`;
   const isConserving = metrics.reductionPct > 0;
 
+  // Smart hydrological zoom around the active water table so even 0.5m changes are visible
+  const windowMin =
+    Math.min(currentLevelM, simulatedAtHorizon, baselineAtHorizon) - 4;
+  const windowMax =
+    Math.max(currentLevelM, simulatedAtHorizon, baselineAtHorizon) + 6;
+  const criticalIsNear = metrics.criticalDepthM <= windowMax + 15;
+  const effectiveMax = criticalIsNear
+    ? Math.max(windowMax, metrics.criticalDepthM + 4)
+    : windowMax;
+  const span = Math.max(8, effectiveMax - windowMin);
+
+  const toY = (depthM: number) =>
+    clampPct(20 + ((depthM - windowMin) / span) * 62, 18, 84);
+
+  const currentY = toY(currentLevelM);
+  const baselineY = toY(baselineAtHorizon);
+  const simulatedY = toY(simulatedAtHorizon);
+  const criticalY = criticalIsNear ? toY(metrics.criticalDepthM) : 91;
+
+  const waterTopY = isConserving ? Math.min(simulatedY, baselineY) : baselineY;
+  const preservedBandHeight = isConserving
+    ? Math.max(0, baselineY - simulatedY)
+    : 0;
+
   return (
-    <Card className="flex min-w-0 flex-col justify-between p-4 sm:p-5">
+    <div className="flex h-full w-full min-w-0 flex-col justify-between rounded-[18px] border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(10,22,40,0.05)] sm:p-5">
       <div>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--color-text)] sm:text-base">
-            مقطع الخزان الجوفي
-          </h2>
-          <span className="rounded-full bg-[var(--color-blue-light)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-blue)] tabular-nums">
-            {districtName} · {monthLabel}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ebf4fb] text-[#1d6fa8]">
+              <Layers className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-sm font-bold text-[#0a1628] sm:text-base">
+              مقطع الخزان الجوفي
+            </h2>
+          </div>
+          <span className="rounded-full bg-[#ebf4fb] px-2.5 py-1 text-[11px] font-bold text-[#135a8a] tabular-nums">
+            {districtName} · {horizonLabel}
           </span>
         </div>
-        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-          مقارنة حية بين مسار الاستنزاف والترشيد عند الشهر المحدد
+        <p className="mt-1 text-xs text-slate-500">
+          مقارنة عمق الخزان الحالي بالمتوقع بعد {horizonLabel}
         </p>
       </div>
 
-      {/* Architectural Strata Column */}
-      <div className="my-4 flex items-stretch gap-4">
-        <div
-          role="img"
-          aria-label={`مقطع عمق الخزان في ${monthLabel}: الأساس ${baselineAtPlayhead.toFixed(1)} متر، بعد الترشيد ${simulatedAtPlayhead.toFixed(1)} متر، الحد الحرج ${metrics.criticalDepthM.toFixed(1)} متر`}
-          className="relative h-[230px] w-24 shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-2)] bg-gradient-to-b from-[#f5efe2] via-[#e6dcc8] to-[#cfd8e3]"
-        >
-          {/* Surface Strata Line */}
-          <div className="absolute inset-x-0 top-0 h-3 bg-[#c8a96a]/35" />
+      {/* Responsive SVG Cross-Section + Interactive Depth Cards */}
+      <div className="my-4 flex flex-col items-stretch gap-4 min-[460px]:flex-row">
+        <div className="mx-auto w-full max-w-[140px] shrink-0 min-[460px]:mx-0 min-[460px]:w-28">
+          <svg
+            viewBox="0 0 112 240"
+            className="h-[220px] w-full overflow-hidden rounded-2xl border border-slate-200 shadow-inner min-[460px]:h-[250px]"
+            role="img"
+            aria-label={`مقطع عمق الخزان بعد ${horizonLabel}: الحالي ${currentLevelM.toFixed(1)} متر، بدون ترشيد ${baselineAtHorizon.toFixed(1)} متر، بعد الترشيد ${simulatedAtHorizon.toFixed(1)} متر`}
+          >
+            <defs>
+              <linearGradient id="strataSoilGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f5ebd6" />
+                <stop offset="45%" stopColor="#e7d6b5" />
+                <stop offset="100%" stopColor="#d1c2a5" />
+              </linearGradient>
+              <linearGradient id="aquiferWaterGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2590d0" stopOpacity="0.9" />
+                <stop offset="55%" stopColor="#122240" stopOpacity="0.96" />
+                <stop offset="100%" stopColor="#0a1628" stopOpacity="1" />
+              </linearGradient>
+              <linearGradient id="preservedBandGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="#0d9e7e" stopOpacity="0.35" />
+              </linearGradient>
+            </defs>
 
-          {/* Saturated Aquifer Body below simulated level */}
-          <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-[#1d6fa8]/75 to-[#0a1628]/90 transition-all duration-200"
-            style={{ top: `${simulatedPct}%` }}
-          />
-
-          {/* Glowing Preserved Water Band between Conserved and Baseline */}
-          {isConserving && baselinePct > simulatedPct && (
-            <div
-              className="absolute inset-x-0 bg-[var(--color-teal)]/35 transition-all duration-200"
-              style={{
-                top: `${simulatedPct}%`,
-                height: `${baselinePct - simulatedPct}%`,
-              }}
+            <rect
+              x="0"
+              y="0"
+              width="112"
+              height="240"
+              fill="url(#strataSoilGrad)"
             />
-          )}
 
-          {/* Critical Floor Marker */}
-          <div
-            className="absolute inset-x-0 border-t-2 border-dashed border-[var(--color-danger)]"
-            style={{ top: `${criticalPct}%` }}
-          />
-
-          {/* Baseline Waterline Marker */}
-          <div
-            className="absolute inset-x-0 border-t-2 border-[var(--color-white)]/85 transition-all duration-200"
-            style={{ top: `${baselinePct}%` }}
-          />
-
-          {/* Conserved Waterline Marker */}
-          {isConserving && (
-            <div
-              className="absolute inset-x-0 border-t-2 border-[var(--color-teal)] transition-all duration-200"
-              style={{ top: `${simulatedPct}%` }}
+            <rect
+              x="0"
+              y="0"
+              width="112"
+              height="14"
+              fill="#c8a96a"
+              fillOpacity="0.65"
             />
-          )}
+            <text
+              x="56"
+              y="10"
+              textAnchor="middle"
+              fill="#422f0b"
+              fontSize="8"
+              fontWeight="700"
+            >
+              سطح الأرض (0 م)
+            </text>
+
+            <line
+              x1="0"
+              y1="36"
+              x2="112"
+              y2="36"
+              stroke="#b69d74"
+              strokeOpacity="0.35"
+              strokeDasharray="3 3"
+            />
+            <line
+              x1="0"
+              y1="68"
+              x2="112"
+              y2="68"
+              stroke="#b69d74"
+              strokeOpacity="0.35"
+              strokeDasharray="3 3"
+            />
+
+            <rect
+              x="0"
+              y={`${waterTopY}%`}
+              width="112"
+              height={`${100 - waterTopY}%`}
+              fill="url(#aquiferWaterGrad)"
+            />
+
+            {isConserving && preservedBandHeight > 0.2 && (
+              <rect
+                x="0"
+                y={`${simulatedY}%`}
+                width="112"
+                height={`${Math.max(2, preservedBandHeight)}%`}
+                fill="url(#preservedBandGrad)"
+              />
+            )}
+
+            <line
+              x1="0"
+              y1={`${currentY}%`}
+              x2="112"
+              y2={`${currentY}%`}
+              stroke="#ffffff"
+              strokeWidth={focusedLayer === "current" ? 2.5 : 1.5}
+              strokeOpacity="0.9"
+            />
+
+            <line
+              x1="0"
+              y1={`${baselineY}%`}
+              x2="112"
+              y2={`${baselineY}%`}
+              stroke="#60a5fa"
+              strokeWidth={focusedLayer === "baseline" ? 3 : 2}
+              strokeDasharray="4 2"
+            />
+
+            {isConserving && (
+              <line
+                x1="0"
+                y1={`${simulatedY}%`}
+                x2="112"
+                y2={`${simulatedY}%`}
+                stroke="#2dd4bf"
+                strokeWidth={focusedLayer === "simulated" ? 3 : 2.5}
+              />
+            )}
+
+            <rect
+              x="0"
+              y={`${criticalY}%`}
+              width="112"
+              height={`${100 - criticalY}%`}
+              fill="#dc2626"
+              fillOpacity="0.18"
+            />
+            <line
+              x1="0"
+              y1={`${criticalY}%`}
+              x2="112"
+              y2={`${criticalY}%`}
+              stroke="#ef4444"
+              strokeWidth={focusedLayer === "critical" ? 3 : 2}
+              strokeDasharray="5 3"
+            />
+          </svg>
         </div>
 
-        {/* Depth Readout Legend */}
-        <div className="flex flex-1 flex-col justify-between py-1 text-xs tabular-nums">
-          <div className="rounded-[var(--radius-sm)] bg-[var(--color-bg)] px-2.5 py-2">
-            <span className="block text-[11px] text-[var(--color-muted)]">
-              المنسوب الحالي (الأساس)
-            </span>
-            <span className="font-bold text-[var(--color-text)]">
-              {currentLevelM.toFixed(2)} م
-            </span>
-          </div>
-
-          <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-2">
-            <span className="block text-[11px] text-[var(--color-muted)]">
-              بدون ترشيد ({monthLabel})
-            </span>
-            <span className="font-bold text-[var(--color-blue)]">
-              {baselineAtPlayhead.toFixed(2)} م
-            </span>
-          </div>
-
-          <div
-            className={`rounded-[var(--radius-sm)] border px-2.5 py-2 transition-colors ${
-              isConserving
-                ? "border-[var(--color-teal)]/40 bg-[var(--color-teal-light)]"
-                : "border-[var(--color-border)] bg-[var(--color-card)]"
+        {/* Interactive Depth Readout Buttons */}
+        <div className="flex flex-1 flex-col justify-between gap-2 text-xs tabular-nums">
+          <button
+            type="button"
+            onClick={() => setFocusedLayer("current")}
+            className={`w-full cursor-pointer rounded-xl border px-3 py-2 text-right transition-all ${
+              focusedLayer === "current"
+                ? "border-slate-400 bg-slate-100 ring-2 ring-slate-300/60"
+                : "border-slate-200 bg-slate-50 hover:bg-slate-100"
             }`}
           >
-            <span className="block text-[11px] text-[var(--color-muted)]">
-              بعد الترشيد ({monthLabel})
+            <span className="block text-[11px] font-medium text-slate-500">
+              المنسوب الحالي (الأساس)
+            </span>
+            <span className="font-bold text-[#0a1628]">
+              {currentLevelM.toFixed(2)} م
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFocusedLayer("baseline")}
+            className={`w-full cursor-pointer rounded-xl border px-3 py-2 text-right transition-all ${
+              focusedLayer === "baseline"
+                ? "border-[#1d6fa8] bg-[#ebf4fb] ring-2 ring-[#1d6fa8]/25"
+                : "border-slate-200 bg-white hover:border-[#1d6fa8]/40"
+            }`}
+          >
+            <span className="block text-[11px] font-medium text-slate-500">
+              بدون ترشيد ({horizonLabel})
+            </span>
+            <span className="font-bold text-[#1d6fa8]">
+              {baselineAtHorizon.toFixed(2)} م
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFocusedLayer("simulated");
+              if (!isConserving) onQuickConserve(30);
+            }}
+            className={`w-full cursor-pointer rounded-xl border px-3 py-2 text-right transition-all ${
+              isConserving
+                ? "border-[#0d9e7e] bg-[#e6f7f2] ring-2 ring-[#0d9e7e]/20"
+                : "border-dashed border-[#0d9e7e]/50 bg-[#e6f7f2]/35 hover:bg-[#e6f7f2]/70"
+            }`}
+          >
+            <span className="block text-[11px] font-medium text-slate-600">
+              بعد الترشيد ({horizonLabel})
             </span>
             <span
               className={`font-bold ${
-                isConserving
-                  ? "text-[var(--color-teal)]"
-                  : "text-[var(--color-text)]"
+                isConserving ? "text-[#065f46]" : "text-[#0d9e7e]"
               }`}
             >
-              {simulatedAtPlayhead.toFixed(2)} م
+              {isConserving
+                ? `${simulatedAtHorizon.toFixed(2)} م`
+                : "اضغط لتجربة -30%"}
             </span>
-          </div>
+          </button>
 
-          <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)]/60 px-2.5 py-2">
-            <span className="block text-[11px] text-[var(--color-danger-text)]">
+          <button
+            type="button"
+            onClick={() => setFocusedLayer("critical")}
+            className={`w-full cursor-pointer rounded-xl border px-3 py-2 text-right transition-all ${
+              focusedLayer === "critical"
+                ? "border-red-400 bg-red-100/80 ring-2 ring-red-300/50"
+                : "border-red-200 bg-red-50/70 hover:bg-red-100/60"
+            }`}
+          >
+            <span className="block text-[11px] font-medium text-red-700">
               الحد الحرج
             </span>
-            <span className="font-bold text-[var(--color-danger-text)]">
+            <span className="font-bold text-red-800">
               {metrics.criticalDepthM.toFixed(1)} م
             </span>
-          </div>
+          </button>
         </div>
       </div>
 
-      <p className="rounded-[var(--radius-sm)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-muted)] tabular-nums">
-        {isConserving
-          ? `عمق مائي مُنقَذ عند ${monthLabel}: ${depthSavedAtPlayhead.toFixed(2)} متر.`
-          : "اضغط تشغيل المحاكاة أو فعّل حزمة الترشيد لمقارنة المنسوب."}
-      </p>
-    </Card>
+      {isConserving ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#e6f7f2] px-3 py-2.5 text-xs font-semibold text-[#065f46] tabular-nums">
+          <span>
+            عمق مائي مُنقَذ خلال {horizonLabel}: {depthSaved.toFixed(2)} متر
+          </span>
+          <button
+            type="button"
+            onClick={() => onQuickConserve(0)}
+            className="cursor-pointer rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-2xs hover:bg-slate-50"
+          >
+            إعادة ضبط
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onQuickConserve(30)}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#0d9e7e]/30 bg-[#e6f7f2]/60 px-3 py-2.5 text-xs font-bold text-[#065f46] transition-colors hover:bg-[#e6f7f2]"
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>تطبيق ترشيد مكثف (-30%) ومقارنة المنسوب</span>
+        </button>
+      )}
+    </div>
   );
 }
