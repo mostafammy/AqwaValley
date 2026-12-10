@@ -21,7 +21,7 @@
 
 - [🎯 The Problem](#-the-problem)
 - [✨ The Solution](#-the-solution)
-- [🏗️ Architecture at a Glance](#️-architecture-at-a-glance)
+- [🏗️ System Architecture](#️-system-architecture)
 - [📚 Core Services](#-core-services)
 - [🤖 AI Reliability](#-ai-reliability)
 - [🧪 Testing](#-testing)
@@ -75,142 +75,238 @@ AqwaValley is a **government-grade water management platform** that:
 
 ---
 
-## 🏗️ Architecture at a Glance
+## 🏗️ System Architecture
 
-AqwaValley is designed like a production control system: **fast ingest**, **deterministic guardrails**, and **auditable decisions**.
+> AqwaValley turns live field-well telemetry into enforceable water quotas, AI-assisted irrigation schedules, and 25-year aquifer forecasts—with deterministic safety guarantees even when AI providers or upstream services fail.
 
-- 📡 **Data Plane** — sensor ingest, TimescaleDB hypertables, and latest-state denormalization for O(1) reads
-- 🧠 **Decision Plane** — analytics, quota enforcement, AI recommendations, and forecasting
-- 🧾 **Governance Plane** — ABAC, immutable audit trails, and exportable reports
+### Why It Matters
 
-> ✅ **Safety Envelope:** AI can recommend _actions_, but **authorization, quota boundaries, and traceability** are enforced deterministically. If AI is unavailable, the platform falls back to **FAO‑56** rules.
+- **Zero dead-end irrigation planning**: Farmers always receive a valid, quota-compliant schedule—if primary AI models rate-limit or fail, the platform cascades across providers and falls back to deterministic FAO-56 (Food and Agriculture Organization Paper 56 evapotranspiration) rules.
+- **Provable conservation without manual policing**: Water quotas, well-claim locks, and critical-alert well shutoffs are enforced inside PostgreSQL transactions, not advisory UI prompts.
+- **Strict multi-tenant isolation**: Governorate operators, district managers, farm owners, farmers, and auditors share one deployment while ABAC (Attribute-Based Access Control) scopes every query to authorized districts, wells, and farms.
 
-### 🗺️ End-to-End Flow
+### How It Works
+
+#### 1. Master System Architecture Blueprint
 
 ```mermaid
-flowchart TD
-  subgraph Sensors["📡 Field Sensors"]
-    sensorMesh["Wells × Sensors"]
-  end
+%%{init: {'theme': 'base', 'flowchart': {'curve': 'basis', 'nodeSpacing': 34, 'rankSpacing': 44}}}%%
+flowchart TB
+    classDef edge fill:#1e3a5f,stroke:#60a5fa,stroke-width:1.5px,color:#f8fafc
+    classDef data fill:#0f4c5c,stroke:#22d3ee,stroke-width:1.5px,color:#ecfeff
+    classDef safety fill:#7f1d1d,stroke:#f87171,stroke-width:1.5px,color:#fef2f2
+    classDef engine fill:#064e3b,stroke:#34d399,stroke-width:1.5px,color:#ecfdf5
+    classDef store fill:#451a03,stroke:#fbbf24,stroke-width:1.5px,color:#fffbeb
+    classDef obs fill:#1e293b,stroke:#94a3b8,stroke-width:1.5px,color:#f1f5f9
 
-  subgraph Edge["🌐 Edge APIs (Next.js)"]
-    ingest["POST /api/sensors/ingest\nX-API-Key / Bearer"]
-    cron["POST /api/cron/*\nUpstash-Signature"]
-    trpc["tRPC API\n(wells, sensors, alerts, analytics, users, irrigation)"]
-  end
+    subgraph Entry["1 · SSR, Caching, Feature Flags and Zero-Trust Edge"]
+        IoT["IoT Well Mesh\n256-bit SHA-256 Keys · Zod (500/batch)"]:::edge
+        Portals["Next.js 15 RSC + SSR + Caching + Flags\nHydrateClient · React.cache · 6 Vercel Flags\nCDN s-maxage=25s · TanStack 30s/5m · 10 tRPC + ABAC"]:::edge
+        Cron["Upstash QStash and Webhooks\n5 HMAC Crons · ECDSA P-256 Email Proof\n/.well-known/vercel/flags Discovery"]:::edge
+    end
 
-  subgraph Data["🗄️ Postgres + TimescaleDB"]
-    sensorData["sensor_data (hypertable)\nUNIQUE(sensor_id,timestamp)"]
-    latestState["latest_sensor_state (denorm)"]
-    rules["alert_rule (active rules)"]
-    alerts["alerts (triggered events)"]
-    irrigationRec["irrigation_recommendation\n(modelUsed persisted)"]
-  end
+    subgraph DataPlane["2A · Telemetry and Protection Plane"]
+        Ingest["CQRS Ingest (Single ACID Tx)\ningestReadings (CQRS) · Alert Suppression\nAuto Well Shutoff (offline / restricted)"]:::data
+        TSDB[("TimescaleDB + CQRS Read Cache\nsensor_data Hypertable\nlatest_sensor_state (O(1) Reads)")]:::store
+    end
 
-  subgraph Compute["🧠 Services"]
-    ingestSvc["Ingest Service\n(idempotent bulk insert)"]
-    alertEval["Alert Eval\n(evaluateRules + suppression)"]
-    analyticsSvc["Analytics\n(time_bucket, trends)"]
-    quota["Quota Guardrails\n(hard stop @ ≥100%)"]
-    ai["AI Transport\nGroq → OpenRouter → FAO-56"]
-    reports["Reporting/Exports\nPDF/CSV/XLSX"]
-  end
+    subgraph ControlPlane["2B · AI Safety and Physics Control Plane"]
+        AI["AI Safety Envelope (Circuit / Fallback)\nGroq -> 9x OpenRouter -> FAO-56 (T=0)\nZod Gate + enforceQuotaOnPlan >=100%"]:::safety
+        Physics["IrrigationPhysicsEngine (Domain Engine)\nHydrologyModelV1 (Strategy) · Advisory Locks\nValve FSM + SHA-256 Replay Verification"]:::engine
+        CoreDB[("PostgreSQL 17 Core Ledger\n46 Drizzle Tables + Advisory Locks")]:::store
+    end
 
-  sensorMesh --> ingest
-  ingest --> ingestSvc
-  cron --> ingest
-  cron --> reports
-  ingestSvc --> sensorData
-  ingestSvc --> latestState
-  ingestSvc --> rules
-  ingestSvc --> alertEval
-  rules --> alertEval
-  alertEval --> alerts
-  sensorData --> analyticsSvc
-  latestState --> analyticsSvc
-  analyticsSvc --> quota
-  analyticsSvc --> ai
-  quota --> ai
-  ai --> irrigationRec
-  irrigationRec --> reports
-  alerts --> reports
-  trpc --> analyticsSvc
-  trpc --> reports
+    subgraph GovPlane["2C · Forecasting, Reporting and Identity Plane"]
+        Forecast["ForecastRunOrchestrator (Chain of Responsibility)\nTimescaleAdapter (Adapter) · IntervalEstimatorSelector (Strategy)\nPhysicalPlausibilityValidator (Registry) · SQ13RiskEvaluator (Strategy)"]:::engine
+        GovEngines["ReportingOrchestrator (Port) · UserProvisioningOrchestrator (Mediator)\nExportEngine (Strategy) · EmailService (Strategy)\nSKIP LOCKED Outbox · AuditingEmailTransport (Decorator)"]:::engine
+        GovStore[("Cloudflare R2 + Immutable Audit\n15m Presigned URLs · private no-store")]:::store
+    end
+
+    subgraph Foundation["3 · External Intelligence and Production Observability"]
+        ExtProviders["Groq · OpenRouter (9x) · OpenWeather & Open-Meteo (15m TTL) · SMTP"]:::obs
+        ObsStack["Sentry APM · Pino Logs · Checkly Synthetics · 242 Vitest + Playwright"]:::obs
+    end
+
+    style Entry fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px,color:#0f172a
+    style DataPlane fill:#ecfeff,stroke:#06b6d4,stroke-width:1.5px,color:#0f172a
+    style ControlPlane fill:#fef2f2,stroke:#ef4444,stroke-width:1.5px,color:#0f172a
+    style GovPlane fill:#ecfdf5,stroke:#10b981,stroke-width:1.5px,color:#0f172a
+    style Foundation fill:#f1f5f9,stroke:#64748b,stroke-width:1.5px,color:#0f172a
+
+    IoT -->|"POST /api/sensors/ingest"| Ingest
+    Ingest -->|"ACID hypertable + latest state"| TSDB
+
+    Portals -->|"Zero-hop RSC / 10 tRPC Routers"| AI
+    AI -->|"Quota-clamped plan"| Physics
+    Physics -->|"Commit + valve audit"| CoreDB
+
+    Cron -->|"Signed forecast cron"| Forecast
+    Cron -->|"2m outbox & report cron"| GovEngines
+    Portals -->|"Exports & user lifecycle"| GovEngines
+    Forecast -->|"Models & risk flags"| GovStore
+    GovEngines -->|"R2 upload + audit logs"| GovStore
+
+    TSDB -.->|"Live soil & flow"| AI
+    CoreDB -.->|"24-mo history"| Forecast
+
+    AI -->|"LLM + weather cache"| ExtProviders
+    GovEngines -->|"Audited SMTP"| ExtProviders
+    CoreDB -.->|"Traces & unit tests"| ObsStack
+    GovStore -.->|"Compliance & uptime"| ObsStack
 ```
 
-<details>
-<summary>ASCII diagram (quick scan)</summary>
+**How to read the architecture (60-second walkthrough):**
 
-```text
-┌─────────────────────────────────────────────────────────┐
-│                    IoT Sensor Mesh                       │
-│      (Wells in 5 districts × ~20 sensors/well)          │
-└──────────┬──────────────────────────────────────────────┘
-           │ POST /api/sensors/ingest
-    ┌──────▼──────────────────────────────────────┐
-    │   INGEST LAYER (Authorization-Scoped)       │
-    │  • API key validation (hashed, well-scoped) │
-    │  • Duplicate reading idempotency            │
-    │  • Rate limiting (default 300/min/key)      │
-    └──────┬──────────────────────────────────────┘
-           │ Bulk insert to TimescaleDB hypertable
-    ┌──────▼──────────────────────────────────────┐
-    │   ANALYTICS LAYER (CQRS Read Model)         │
-    │  • Time-series aggregations (time_bucket)   │
-    │  • Water stress calculations (FAO-56)       │
-    │  • Trend detection & anomalies              │
-    └──────┬──────────────────────────────────────┘
-           │ Consumed by decision services
-    ┌──────▼──────────────────────────────────────┐
-    │   DECISION LAYER (AI + Rules)               │
-    │  • AI: Groq → OpenRouter → FAO-56 fallback  │
-    │  • Rules: Quota enforcement & alerts        │
-    │  • Forecasts: Aquifer 5/10/25-year outlook  │
-    └──────┬──────────────────────────────────────┘
-           │ Exposed via tRPC + REST
-    ┌──────▼──────────────────────────────────────┐
-    │   DASHBOARD + REPORTS                       │
-    │  • Real-time charts (Recharts)              │
-    │  • Water stress map (Leaflet/GeoJSON)       │
-    │  • PDF/Excel exports                        │
-    │  • Governance audit trails                  │
-    └──────────────────────────────────────────────┘
+1. **SSR, Caching, Flags & Zero-Trust Edge (`1`)**: Arabic-RTL Next.js 15 Server Components (`GovLayout`, `FarmLayout`) prefetch directly via `React.cache()` + `HydrateClient` (zero HTTP hop), ship 6 zero-redeploy V1/V2 surfaces through [Vercel Flags](src/flags.ts) (`/.well-known/vercel/flags`), layer CDN + TanStack Query + server TTL caches, and enforce BetterAuth + 5-role ABAC across [10 tRPC routers](src/server/api/root.ts), SHA-256 IoT keys, QStash HMAC crons, and an [ECDSA P-256 email webhook](src/app/api/email/webhook/route.ts).
+2. **Telemetry & Protection Plane (`2A`)**: Single-transaction CQRS ingest writes idempotently into TimescaleDB (`sensor_data`), monotonically updates O(1) `latest_sensor_state`, suppresses alert storms, and auto-transitions critical wells to `offline`/`restricted`.
+3. **AI Safety & Physics Control Plane (`2B`)**: Untrusted LLM output (`Groq -> 9x OpenRouter -> FAO-56` at `T=0`) passes Zod validation and a deterministic 100% quota clamp before `IrrigationPhysicsEngine` executes under sorted `pg_advisory_xact_lock` locks with valve FSM audits and [SHA-256 replay verification](src/server/services/irrigation/runReplayService.ts).
+4. **Forecasting, Reporting & Identity Plane (`2C`)**: `ForecastRunOrchestrator` runs a 5-stage Chain-of-Responsibility pipeline with [adaptive Closed-Form/Bootstrap intervals](src/server/services/forecast/core/interval/IntervalEstimatorSelector.ts); `ReportingOrchestrator` serves SHA-256 fingerprinted PDF/XLSX/CSV artifacts via 15m R2 presigned URLs; and `UserProvisioningOrchestrator` (Mediator) + `FOR UPDATE SKIP LOCKED` outbox + `AuditingEmailTransport` deliver crash-safe onboarding.
+5. **Data & Observability Foundation (`3`)**: Unified [46-table PostgreSQL 17 + TimescaleDB](src/server/db/schema.ts) persistence monitored by Sentry APM, Pino structured logs, Checkly synthetics, Playwright E2E, and 242 Vitest tests.
+
+#### 2. AI Irrigation Safety Envelope and Failure Recovery
+
+```mermaid
+sequenceDiagram
+    actor Farmer
+    participant Router as irrigationRouter
+    participant Rec as recommend.ts
+    participant AI as openrouter-client.ts
+    participant Quota as quotaEnforcer.ts
+    participant Trigger as triggerService.ts
+    participant DB as PostgreSQL
+
+    Farmer->>Router: Request plan (farmId)
+    Router->>Rec: requestIrrigationPlan() after ABAC check
+    Rec->>AI: callIrrigationAI() (temperature 0)
+    alt Groq primary succeeds
+        AI-->>Rec: text + groq:openai/gpt-oss-120b
+    else Groq fails -> OpenRouter 9-model waterfall
+        AI-->>Rec: text + fallback OpenRouter model
+    else ALL_MODELS_EXHAUSTED or Zod parse error
+        Rec->>Rec: generateRuleBasedPlan() (FAO-56 fallback)
+    end
+    Rec->>Quota: enforceQuotaOnPlan(plan, remainingLitres)
+    Quota-->>Rec: Clamped plan (never exceeds remaining quota)
+    Rec->>DB: Insert irrigation_recommendation (modelUsed, fallback)
+    Rec-->>Farmer: Auditable irrigation plan
+    Farmer->>Trigger: startIrrigationActivation(wellIds)
+    Trigger->>DB: pg_advisory_xact_lock (sorted wellIds) + OPENING valve audit
+    Trigger-->>Farmer: QUEUED event + simulationRunId
 ```
 
-</details>
+Raw LLM output is treated as untrusted input. [requestIrrigationPlan](src/server/services/irrigation/recommend.ts) calls [callIrrigationAI](src/server/ai/openrouter-client.ts) at `temperature: 0` (Groq primary, then a 9-model OpenRouter cascade on `429`/`503`/`404`/`400`/`5xx`), validates JSON with Zod, and falls back to [generateRuleBasedPlan](src/server/services/irrigation/fallback.ts) on provider exhaustion or schema parse errors. [enforceQuotaOnPlan](src/server/services/irrigation/quotaEnforcer.ts) then proportionally scales zone volumes so total water never exceeds `remainingLitres`. When activated via [startIrrigationActivation](src/server/services/irrigation/triggerService.ts), sorted transaction-scoped advisory locks prevent concurrent well-claim races before [irrigationQueueWorker](src/server/services/irrigation/irrigationQueueWorker.ts) runs deterministic physics (`IrrigationPhysicsEngine` + `HydrologyModelV1`), valve transitions (`OPENING` -> `OPEN` -> `CLOSING` -> `CLOSED`), and replay-hash verification.
 
-### 🔁 Ingest Pipeline (Deterministic, Idempotent, Audited)
+#### 3. Telemetry Ingest, Idempotency, and Auto-Protection
 
-1. 🔐 Extract and validate API key (`X-API-Key` or `Authorization: Bearer`)
-2. 🧯 Apply per-key rate limiting (`INGEST_RATE_LIMIT_PER_MINUTE`, default `300`)
-3. ✅ Validate payload via Zod (single reading or batch up to `500`)
-4. 🗄️ Bulk insert into `sensor_data` with conflict-safe idempotency
-5. ⚡ Upsert `latest_sensor_state` only if the reading timestamp is newer
-6. 🚨 Load active rules, run `evaluateRules()`, and apply suppression windows
-7. 🧾 Persist triggered alerts (append-only) for governance review
+```mermaid
+flowchart LR
+    classDef edge fill:#e8f1f8,stroke:#2b6cb0,color:#1a365d
+    classDef domain fill:#e6f4f1,stroke:#1d6f63,color:#134e4a
+    classDef guard fill:#fef2f2,stroke:#b91c1c,color:#7f1d1d
+    classDef infra fill:#f3f4f6,stroke:#4b5563,color:#1f2937
 
-Code entry points:
+    subgraph Ingress["Ingress Validation"]
+        Req["POST /api/sensors/ingest"]:::edge
+        Auth["SHA-256 API Key and Well Scope"]:::edge
+        Rate["FixedWindowRateLimiter (300/min)"]:::edge
+        Parse["Zod Batch Schema (1-500 readings)"]:::edge
+        Reject["401 / 422 / 429 Error Response"]:::guard
+    end
 
-- Route handler: [src/app/api/sensors/ingest/route.ts](./src/app/api/sensors/ingest/route.ts)
-- Service layer: [src/server/services/ingestService.ts](./src/server/services/ingestService.ts)
-- Rule evaluation: [src/server/services/alertEvalService.ts](./src/server/services/alertEvalService.ts)
+    subgraph AcidTx["Single ACID Transaction (ingestReadings)"]
+        Hyper[("sensor_data Hypertable (ON CONFLICT DO NOTHING)")]:::infra
+        Latest[("latest_sensor_state (Monotonic UPSERT)")]:::infra
+        Rules["evaluateRules and Suppression Window"]:::domain
+        Skip["Suppress Duplicate Alert"]:::guard
+        Alerts[("alerts + Auto Well Status (offline / restricted)")]:::infra
+    end
 
-### 🔌 API Surface Map
+    Req -->|"X-API-Key / Bearer"| Auth
+    Auth -->|"Invalid / expired"| Reject
+    Auth -->|"Valid key ctx"| Rate
+    Rate -->|"Exceeded"| Reject
+    Rate -->|"Allowed"| Parse
+    Parse -->|"Schema invalid"| Reject
+    Parse -->|"Valid readings"| Hyper
+    Hyper -->|"Idempotent bulk insert"| Latest
+    Latest -->|"If timestamp newer"| Rules
+    Rules -->|"Within window"| Skip
+    Rules -->|"Unsuppressed breach"| Alerts
+```
 
-| Interface                                   | What it’s for                                     | Implementation                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/sensors/ingest`                  | Sensor ingestion (single/batch)                   | [src/app/api/sensors/ingest/route.ts](./src/app/api/sensors/ingest/route.ts)                                                                                                                                                                                                                                                                                               |
-| `POST /api/cron/simulate-ingest`            | Deterministic simulator ingestion for demos/tests | [src/app/api/cron/simulate-ingest/route.ts](./src/app/api/cron/simulate-ingest/route.ts), [src/lib/cronAuth.ts](./src/lib/cronAuth.ts)                                                                                                                                                                                                                                     |
-| `tRPC wells/sensors/alerts/analytics/users` | Dashboards + admin ops                            | [src/server/api/routers/wells.ts](./src/server/api/routers/wells.ts), [src/server/api/routers/sensors.ts](./src/server/api/routers/sensors.ts), [src/server/api/routers/alerts.ts](./src/server/api/routers/alerts.ts), [src/server/api/routers/analytics.ts](./src/server/api/routers/analytics.ts), [src/server/api/routers/users.ts](./src/server/api/routers/users.ts) |
-| `tRPC irrigation`                           | AI irrigation plans + activation workflow         | [src/server/api/routers/irrigation.ts](./src/server/api/routers/irrigation.ts)                                                                                                                                                                                                                                                                                             |
+[createSensorIngestHandler](src/server/services/ingest/ingestHttpHandler.ts) authenticates SHA-256 hashed, well-scoped keys via [apiKeyAuth.ts](src/lib/apiKeyAuth.ts), applies per-key rate limiting, and validates single or batch payloads (1–500 readings). Inside one PostgreSQL transaction in [ingestReadings](src/server/services/ingestService.ts), readings insert idempotently into `sensor_data` (`ON CONFLICT DO NOTHING`), advance `latest_sensor_state` only when `EXCLUDED.last_updated_at > latest_sensor_state.last_updated_at`, evaluate active threshold rules via [alertEvalService.ts](src/server/services/alertEvalService.ts) with suppression windows, and automatically transition breaching wells to `offline` (critical) or `restricted` (warning) while recording `well_status_history`.
 
-### ✅ Design Guarantees (What We Prove)
+#### API Surface Map
 
-- 🔒 **Scope at the boundary**: ABAC + well-scoped API keys prevent cross-tenant data leakage
-- 🔁 **Idempotent ingest**: `UNIQUE(sensor_id, timestamp)` + conflict-safe inserts prevent double counting
-- ⚡ **Fast reads by design**: denormalized latest-state table keeps dashboards snappy
-- 🚫 **Quota hard stop**: deterministic enforcement at ≥100% utilization (see Tier 0 tests)
-- 🧯 **Resilient decisions**: multi-provider AI + deterministic FAO‑56 fallback (no dead-end UX)
+| Surface | Auth Mechanism | Implementation |
+| --- | --- | --- |
+| `tRPC` (`wells`, `sensors`, `alerts`, `analytics`, `users`, `quotas`, `irrigation`, `forecast`, `weather`, `reports`) | BetterAuth session + role procedures + ABAC scope | [root.ts](src/server/api/root.ts), [trpc.ts](src/server/api/trpc.ts), [abac.ts](src/server/lib/abac.ts) |
+| `POST /api/sensors/ingest` | SHA-256 hashed well-scoped API key (`X-API-Key` / `Bearer`) | [route.ts](src/app/api/sensors/ingest/route.ts), [ingestHttpHandler.ts](src/server/services/ingest/ingestHttpHandler.ts) |
+| `GET /api/reports/download/[artifactId]` | BetterAuth session + `ReportAccessPolicy` | [route.ts](src/app/api/reports/download/%5BartifactId%5D/route.ts), [storage.ts](src/server/services/reporting/storage.ts) |
+| `POST /api/cron/*` (`simulate-ingest`, `process-irrigation-queue`, `aquifer-forecast`, `process-report-jobs`, `dispatch-emails`) | QStash `Upstash-Signature` HMAC (or `CRON_SECRET` fallback) | [cronAuth.ts](src/lib/cronAuth.ts), [dispatch-emails/route.ts](src/app/api/cron/dispatch-emails/route.ts) |
+| `POST /api/email/webhook`, `GET /api/wells/[id]/metrics`, `GET /.well-known/vercel/flags`, `GET /api/health` | ECDSA P-256 signature / CDN cached (`s-maxage=25`) / Vercel Flags discovery / health | [webhook/route.ts](src/app/api/email/webhook/route.ts), [metrics/route.ts](src/app/api/wells/%5Bid%5D/metrics/route.ts), [flags/route.ts](src/app/.well-known/vercel/flags/route.ts) |
+
+### SSR, Caching, and Feature Flagging Stack
+
+AqwaValley avoids client waterfalls and redundant upstream calls through **Next.js 15 RSC streaming hydration**, a **5-layer caching hierarchy**, and **zero-redeploy feature flagging**:
+
+| Cache Layer | Mechanism and TTL | Scope and Invalidation | Implementation |
+| --- | --- | --- | --- |
+| **1. Edge / CDN HTTP** | `Cache-Control: public, s-maxage=25, stale-while-revalidate=15` (`private, no-store` on report downloads) | Public well metrics cached at edge; governance reports strictly private | [metrics/route.ts](src/app/api/wells/%5Bid%5D/metrics/route.ts), [download/route.ts](src/app/api/reports/download/%5BartifactId%5D/route.ts) |
+| **2. RSC Per-Request Memo** | `React.cache()` wraps `createContext` and `getQueryClient` (`x-trpc-source: rsc`) | Deduplicates session, role, and query setup within one SSR render pass | [src/trpc/server.ts](src/trpc/server.ts) |
+| **3. SSR Hydration & Client Query** | `HydrateClient` + `SuperJSON` streaming (`shouldDehydrateQuery` includes `pending`); `staleTime: 30s` default (`20s` metrics, `5m` weather) | Eliminates client fetch flash; Server Actions trigger `revalidatePath()` | [query-client.ts](src/trpc/query-client.ts), [crops.ts](src/app/_actions/crops.ts) |
+| **4. Server Memory TTL & Cold-Start** | `15m` TTL `weatherCache` / `forecastCache` (`10s` `AbortController` timeout + desert defaults); `templateCache` for email HTML | Protects OpenWeather & Open-Meteo quotas and removes repeated disk reads | [weatherService.ts](src/server/services/weatherService.ts), [EmailService.ts](src/server/services/email/EmailService.ts) |
+| **5. Database Read & Job Dedupe** | Monotonic `latest_sensor_state` O(1) table + SHA-256 `report_job` fingerprint reuse | Avoids hypertable scans on dashboards and duplicate PDF/XLSX renders | [ingestService.ts](src/server/services/ingestService.ts), [ReportingOrchestrator.ts](src/server/services/reporting/ReportingOrchestrator.ts) |
+
+- **Progressive Feature Flagging (`Vercel Flags SDK`)**: Six operational command surfaces (`districts-v2`, `distribution-v2`, `settings-v2`, `reports-v2`, `forecast-v2`, `users-v2`) evaluate on the server via `vercelAdapter` in [src/flags.ts](src/flags.ts) and expose metadata at [/.well-known/vercel/flags](src/app/.well-known/vercel/flags/route.ts) for instant Vercel Toolbar/Dashboard toggles, zero-redeploy V2-to-V1 rollbacks, and fail-safe V1 fallback when OIDC/network is absent.
+
+### Core Domain Classes and Design Patterns
+
+| Class (Pattern) | Architectural Responsibility | Source |
+| --- | --- | --- |
+| `UserProvisioningOrchestrator` **(Mediator + DIP)** | Coordinates 6 decoupled collaborators (`AuthUserCreator` [Adapter], `InvitationIssuer`, `RoleAssigner`, `FarmScopeAssigner`, `OutboxEnqueuer` [Outbox], `SessionInvalidator`) for idempotent 4-state onboarding in one DB transaction | [UserProvisioningOrchestrator.ts](src/server/services/user/UserProvisioningOrchestrator.ts) |
+| `ForecastRunOrchestrator` **(Chain of Responsibility)** | Orchestrates `HistoricalDataLoader` (`TimescaleAdapter` / `PostgresAdapter` [Adapter]) through 5 handlers (`PrepareSeries` -> `TrainModel` -> `EstimateIntervals` -> `PlausibilityGate` -> `RiskMapping`) with idempotent `createOrClaimRun` | [ForecastRunOrchestrator.ts](src/server/services/forecast/ForecastRunOrchestrator.ts), [handlers.ts](src/server/services/forecast/core/pipeline/handlers.ts) |
+| `IntervalEstimatorSelector` **(Adaptive Strategy)** | Switches dynamically from `ClosedFormIntervalEstimator` to `BootstrapIntervalEstimator` whenever `coverageOutOfBandWindows >= 2` | [IntervalEstimatorSelector.ts](src/server/services/forecast/core/interval/IntervalEstimatorSelector.ts) |
+| `PhysicalPlausibilityValidator` **(Registry)** & `SQ13RiskEvaluator` **(Strategy)** | Validates trajectories against `StaticPlausibilityRuleRegistry` bounds before mapping 5/10/25-year aquifer stress risk flags | [PhysicalPlausibilityValidator.ts](src/server/services/forecast/core/plausibility/PhysicalPlausibilityValidator.ts), [SQ13RiskEvaluator.ts](src/server/services/forecast/core/risk/SQ13RiskEvaluator.ts) |
+| `IrrigationPhysicsEngine` **(Domain Engine)** & `HydrologyModelV1` **(Strategy)** | Executes deterministic hydrology physics with `replaySimulationRun` SHA-256 `MATCH`/`NONDETERMINISTIC` hash auditing | [irrigationPhysicsEngine.ts](src/server/services/irrigation/simulation/irrigationPhysicsEngine.ts), [runReplayService.ts](src/server/services/irrigation/runReplayService.ts) |
+| `ReportingOrchestrator` **(Orchestrator + Port)** & `ExportEngine` **(Strategy)** | Deduplicates jobs via SHA-256 fingerprints, renders via `PdfExportStrategy`/`CsvExportStrategy`/`XlsxExportStrategy`, and enforces `ReportAccessPolicy` | [ReportingOrchestrator.ts](src/server/services/reporting/ReportingOrchestrator.ts), [exporters.ts](src/server/services/reporting/exporters.ts) |
+| `EmailService` **(Strategy Context)** & `AuditingEmailTransport` **(Decorator)** | Renders cached bilingual templates and wraps `NodeMailerTransport`/`NullTransport` with mandatory `email_audit_log` persistence | [EmailService.ts](src/server/services/email/EmailService.ts), [AuditingEmailTransport.ts](src/server/services/email/AuditingEmailTransport.ts) |
+| `WellService` **(Service)** & `WellRepository` **(Repository)** | Isolates well telemetry queries and operational mutations behind a clean testable boundary | [WellService.ts](src/server/services/well/WellService.ts) |
+
+### Key Engineering Decisions
+
+| Decision | Rationale | Trade-off |
+| --- | --- | --- |
+| **CQRS telemetry split (`sensor_data` + `latest_sensor_state`)** | Keeps operational dashboards at O(1) lookup latency while preserving full time-series history in TimescaleDB hypertables. | Adds a monotonic UPSERT step to every ingest transaction; out-of-order late readings update history without regressing live state. |
+| **Deadlock-free `pg_advisory_xact_lock` on sorted `wellIds`** | Serializes concurrent irrigation activations on shared wells in [activationGuards.ts](src/server/services/irrigation/trigger/activationGuards.ts) without long-held row locks. | Locks serialize competing activations for the same well; requires callers to remain inside a short DB transaction. |
+| **Groq -> OpenRouter 9-model cascade -> FAO-56 fallback** | Eliminates single-LLM fragility and guarantees valid recommendations during rate limits, outages, or malformed JSON responses. | Worst-case latency increases when cascading through multiple rate-limited models before triggering deterministic FAO-56 fallback. |
+| **Chain-of-Responsibility aquifer forecast pipeline** | Decouples [ForecastRunOrchestrator](src/server/services/forecast/ForecastRunOrchestrator.ts) into 5 testable handlers (`PrepareSeries`, `TrainModel`, `EstimateIntervals`, `PlausibilityGate`, `RiskMapping`) with idempotent `createOrClaimRun`. | More classes and repository abstractions to wire than a monolithic script, justified by scientific plausibility gating and auditability. |
+| **Transactional Outbox (`FOR UPDATE SKIP LOCKED`) + Decorator email transport** | Crash-safe email delivery in [dispatch-emails](src/app/api/cron/dispatch-emails/route.ts) with exponential backoff (1m, 5m, 30m, 2h), dead-lettering at 5 attempts, and mandatory audit logging via [AuditingEmailTransport](src/server/services/email/AuditingEmailTransport.ts). | Eventual delivery bounded by the 2-minute cron tick rather than synchronous send latency. |
+| **Fingerprinted async reports + dual R2/FS storage** | [ReportingOrchestrator](src/server/services/reporting/ReportingOrchestrator.ts) deduplicates identical requests via SHA-256 fingerprints, renders PDF/CSV/XLSX via Strategy exporters, and serves 15-minute presigned R2 URLs. | Requires configuring `REPORT_STORAGE_BACKEND=r2` in multi-instance serverless production to avoid ephemeral `/tmp/.reports` storage. |
+
+### Reliability and Quality
+
+- **Concurrency and idempotency**: Sensor ingest deduplicates on `(sensor_id, timestamp)`; forecast runs claim deterministic `runKey` records; report jobs reuse completed fingerprinted jobs; irrigation activations acquire sorted advisory locks; email dispatch claims batches with `FOR UPDATE SKIP LOCKED`.
+- **Fail-safe rollouts**: Six V2 operational surfaces in [src/flags.ts](src/flags.ts) (`districts-v2`, `distribution-v2`, `settings-v2`, `reports-v2`, `forecast-v2`, `users-v2`) use the Vercel Flags SDK and catch OIDC/offline errors to fall back safely to V1.
+- **Automated verification**: `pnpm test` executes **242 passing Vitest tests across 52 test files** covering Tier 0 invariants (sensor-scoped ingest auth, duplicate idempotency, quota hard blocks, ABAC role scoping, FAO-56 ET₀ benchmarks), router/service characterization tests, feature-flag offline fallbacks, and DB integration contracts (audit immutability, TimescaleDB aggregation, demo cron isolation). End-to-end browser flows and synthetic checks are configured in [playwright.config.ts](playwright.config.ts) and [checkly.config.ts](checkly.config.ts).
+
+### UX, Accessibility and Performance
+
+- **Arabic-first RTL layout**: [RootLayout](src/app/layout.tsx) sets `lang="ar" dir="rtl"` and self-hosts `Cairo` (Arabic + Latin) and `Geist` via `next/font/local` with `display: "swap"`.
+- **Zero-flash accessibility preferences**: A pre-paint inline script in [RootLayout](src/app/layout.tsx) restores user font scale (`data-font-size`), contrast mode (`data-contrast`), and reduced motion (`data-reduce-motion`) from `localStorage` before hydration.
+- **Portal separation and fast reads**: Server-component layouts ([GovLayout](src/app/%28gov%29/layout.tsx), [FarmLayout](src/app/%28farm%29/layout.tsx)) enforce session and role redirects before rendering, while O(1) `latest_sensor_state` lookups keep dashboard queries fast.
+
+### Security and Privacy
+
+- **Layered authorization**: BetterAuth manages sessions; [trpc.ts](src/server/api/trpc.ts) enforces procedure tiers (`viewer`, `operator`, `admin`); [abac.ts](src/server/lib/abac.ts) scopes every query across 5 roles (`admin`, `district_manager`, `farm_owner`, `farmer`, `auditor`) to authorized districts, wells, and farms.
+- **Credential and transport hygiene**: Sensor API keys are 256-bit random tokens stored solely as SHA-256 digests (`api_key.hashed_key`) and scoped to a single well; cron routes verify `Upstash-Signature` HMAC headers; report downloads enforce `ReportAccessPolicy`, 15-minute presigned R2 URLs, and `cache-control: private, no-store`.
+- **Governance auditability and user preference respect**: Valve transitions, well status auto-changes, AI model selections (`modelUsed`), quota breaches, report access, and outbound emails are persisted to append-only audit tables; email dispatch checks `user_notification_preference.email_opt_out` before sending.
+
+### Known Limitations and Roadmap
+
+- **Per-instance ingest rate limiting**: [FixedWindowRateLimiter](src/server/lib/in-memory-rate-limiter.ts) stores counters in a process-local `Map`. Under multi-instance Vercel serverless scaling, rate limits apply per warm instance rather than globally; migrating to a shared Redis/Upstash counter is planned.
+- **Ephemeral default report storage on serverless**: [storage.ts](src/server/services/reporting/storage.ts) defaults `REPORT_STORAGE_BACKEND` to `fs` (`/tmp/.reports` on serverless). Multi-instance production deployments must explicitly enable Cloudflare R2 (`REPORT_STORAGE_BACKEND=r2`) for durable cross-instance downloads.
+- **Partial declarative QStash sync**: [scripts/qstash-cron.config.ts](scripts/qstash-cron.config.ts) currently declares 2 of the 5 cron routes (`process-report-jobs` and `dispatch-emails`). Adding `simulate-ingest`, `process-irrigation-queue`, and `aquifer-forecast` to the declarative sync config will eliminate manual schedule drift.
 
 ---
 
