@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildOasisComparisonMetrics,
   buildOasisTriageList,
   buildSimulatedSeries,
   clampReductionPct,
@@ -10,6 +11,8 @@ import {
   computeScenarioYearsGained,
   computeSimulationMetrics,
   findMatchingScenarioId,
+  formatCriticalYearShift,
+  formatYearsGainedBadge,
   getSustainabilityMeta,
   getTrendMeta,
   presetToPolicyLevers,
@@ -120,6 +123,25 @@ describe("forecast-v2-helpers", () => {
     expect(ledger.simulatedCriticalYear).toBe(2055);
     expect(ledger.waterSavedMillionM3).toBe(25.2);
     expect(ledger.feddansProtected).toBe(6000);
+    expect(formatCriticalYearShift(ledger)).toBe("2046 → 2055");
+    expect(
+      formatCriticalYearShift({
+        baselineCriticalYear: 2657,
+        simulatedCriticalYear: 2657,
+        yearsGained: 0,
+        waterSavedMillionM3: 0,
+        feddansProtected: 0,
+      }),
+    ).toBe("آمن (+80 سنة)");
+    expect(
+      formatYearsGainedBadge({
+        ...metrics,
+        baseYearsUntilCritical: 630,
+        yearsGained: 270.3,
+        reductionPct: 30,
+      }),
+    ).toBe("حماية +30%");
+    expect(formatYearsGainedBadge(metrics)).toBe("+8.6 سنة إضافية");
   });
 
   it("slices simulated series by horizon with nested 80% & 95% bands", () => {
@@ -146,6 +168,41 @@ describe("forecast-v2-helpers", () => {
     expect(triaged[0]?.urgency).toBe("critical");
     expect(triaged[1]?.urgency).toBe("declining");
     expect(triaged[2]?.urgency).toBe("stable");
+  });
+
+  it("computes normalized comparison deltas and side-by-side comparison metrics", () => {
+    const comparePoints: ForecastPointPayload[] = BASE_POINTS.map((p, idx) => ({
+      ...p,
+      predictedLevel: Number((145 + (idx / 12) * 1.5).toFixed(2)),
+    }));
+    const comparedSeries = buildSimulatedSeries(
+      BASE_POINTS,
+      BASE_SUMMARY,
+      30,
+      24,
+      comparePoints,
+    );
+    expect(comparedSeries[0]?.primaryDeltaM).toBe(0);
+    expect(comparedSeries[0]?.compareDeltaM).toBe(0);
+    expect(comparedSeries[24]?.compareDeltaM).toBe(3);
+
+    const compareSummary: ForecastSummaryPayload = {
+      ...BASE_SUMMARY,
+      districtId: "d2",
+      districtName: "الداخلة",
+      currentLevelM: 145,
+      annualDepletionRateM: 1.5,
+      sustainabilityScore: 25,
+    };
+    const comparison = buildOasisComparisonMetrics(
+      BASE_SUMMARY,
+      compareSummary,
+      24,
+    );
+    expect(comparison.fasterDepletingName).toBe("الداخلة");
+    expect(comparison.depletionGapPct).toBe(50);
+    expect(comparison.primaryHorizonDropM).toBe(2);
+    expect(comparison.compareHorizonDropM).toBe(3);
   });
 
   it("matches scenario ids, translates reason codes, and maps thresholds", () => {
