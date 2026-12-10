@@ -56,11 +56,29 @@ export interface SimulatedForecastPoint {
   predictedLevel: number;
   simulatedLevel: number;
   compareLevel?: number;
+  primaryDeltaM: number;
+  simulatedDeltaM: number;
+  compareDeltaM?: number;
   lowerBound: number;
   upperBound: number;
   confidenceRange: [number, number];
   confidence80Range: [number, number];
   depthSavedM: number;
+}
+
+export interface OasisComparisonMetrics {
+  primaryName: string;
+  compareName: string;
+  primaryDepthM: number;
+  compareDepthM: number;
+  primaryDepletionRateM: number;
+  compareDepletionRateM: number;
+  primaryScore: number;
+  compareScore: number;
+  primaryHorizonDropM: number;
+  compareHorizonDropM: number;
+  fasterDepletingName: string | null;
+  depletionGapPct: number;
 }
 
 export interface SimulationMetrics {
