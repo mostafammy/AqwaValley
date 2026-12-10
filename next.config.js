@@ -15,6 +15,13 @@ const config = {
     "*": ["**/.pnpm-store/**", "**/pnpm/store/**"],
   },
   serverExternalPackages: ["pdfkit"],
+  webpack: (webpackConfig) => {
+    webpackConfig.resolve.fallback = {
+      ...webpackConfig.resolve.fallback,
+      "@vercel/flags-definitions": false,
+    };
+    return webpackConfig;
+  },
 };
 
 // Plugin options for @sentry/webpack-plugin — passed as the 2nd arg to withSentryConfig
