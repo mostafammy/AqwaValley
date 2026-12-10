@@ -1,16 +1,31 @@
 import "~/styles/globals.css";
 import { type Metadata } from "next";
-import { Cairo, Geist } from "next/font/google";
+import localFont from "next/font/local";
 import { TRPCReactProvider } from "~/trpc/react";
 import AssistLoopLoader from "~/app/_components/AssistLoopLoader";
 import NavigationProgressBar from "~/app/_components/NavigationProgressBar";
 import { cn } from "~/lib/utils";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const geist = localFont({
+  src: "./fonts/geist-latin.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+});
 
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "900"],
+const cairo = localFont({
+  src: [
+    {
+      path: "./fonts/cairo-arabic.woff2",
+      weight: "400 900",
+      style: "normal",
+    },
+    {
+      path: "./fonts/cairo-latin.woff2",
+      weight: "400 900",
+      style: "normal",
+    },
+  ],
   variable: "--font-cairo",
   display: "swap",
 });
