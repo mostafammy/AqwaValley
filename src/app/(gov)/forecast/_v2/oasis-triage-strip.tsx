@@ -34,14 +34,46 @@ export function OasisTriageStrip({
   return (
     <section
       aria-label="فرز أولويات المراكز"
-      className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-border-card)] bg-[var(--color-card)] p-3 shadow-[var(--shadow-card-resting)] sm:p-4 lg:flex-row lg:items-center lg:justify-between"
+      className="flex w-full flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_1px_2px_rgba(10,22,40,0.04)] backdrop-blur-sm sm:p-4"
     >
-      {/* Ranked Oasis Pills */}
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-        <span className="shrink-0 text-xs font-semibold text-[var(--color-muted)]">
-          أولويات المحافظة:
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold text-slate-600">
+          أولويات المحافظة (مرتبة حسب شدة الاستنزاف):
         </span>
 
+        {compareCandidates.length > 0 && (
+          <div className="flex items-center gap-2">
+            <GitCompareArrows
+              className="h-4 w-4 text-[#b45309]"
+              aria-hidden="true"
+            />
+            <label
+              htmlFor="compare-district-select"
+              className="text-xs font-semibold text-slate-600"
+            >
+              مقارنة مع:
+            </label>
+            <select
+              id="compare-district-select"
+              value={compareDistrictId ?? ""}
+              onChange={(e) =>
+                onChangeCompareDistrict(e.target.value ? e.target.value : null)
+              }
+              className="min-h-[34px] cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#0a1628] focus:border-[#1d6fa8] focus:outline-none"
+            >
+              <option value="">بدون مقارنة</option>
+              {compareCandidates.map((oasis) => (
+                <option key={oasis.id} value={oasis.id}>
+                  {oasis.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Non-scrollable responsive grid that adapts cleanly to available width */}
+      <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {oases.map((oasis) => {
           const isSelected = oasis.id === selectedDistrictId;
           const badge = URGENCY_BADGE[oasis.urgency];
@@ -52,13 +84,20 @@ export function OasisTriageStrip({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectDistrict(oasis.id)}
-              className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all ${
+              className={`flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-right text-xs transition-all ${
                 isSelected
-                  ? "border-[var(--color-blue)] bg-[var(--color-blue-light)] font-bold text-[var(--color-blue)] shadow-xs"
-                  : "border-[var(--color-border)] bg-[var(--color-bg)] font-medium text-[var(--color-text)] hover:border-[var(--color-blue)]/40"
+                  ? "border-[#1d6fa8]/45 bg-[#ebf4fb] font-bold text-[#135a8a] shadow-2xs ring-1 ring-[#1d6fa8]/20"
+                  : "border-slate-200 bg-slate-50/75 font-semibold text-[#0a1628] hover:border-[#1d6fa8]/35 hover:bg-white"
               }`}
             >
-              <span>{oasis.name}</span>
+              <div className="min-w-0 truncate">
+                <span className="block truncate text-xs font-bold">
+                  {oasis.name}
+                </span>
+                <span className="block text-[10px] font-medium text-slate-500 tabular-nums">
+                  {oasis.depletionRateM.toFixed(2)} م/سنة
+                </span>
+              </div>
               <Badge
                 variant={badge.variant}
                 dot
@@ -66,46 +105,10 @@ export function OasisTriageStrip({
               >
                 {badge.label}
               </Badge>
-              {oasis.estimatedYearsRemaining != null && (
-                <span className="text-[11px] text-[var(--color-muted)] tabular-nums">
-                  {oasis.estimatedYearsRemaining} س
-                </span>
-              )}
             </button>
           );
         })}
       </div>
-
-      {/* Compare Mode Selector */}
-      {compareCandidates.length > 0 && (
-        <div className="flex shrink-0 items-center gap-2 border-t border-[var(--color-border)] pt-2 lg:border-t-0 lg:border-r lg:pt-0 lg:pr-3">
-          <GitCompareArrows
-            className="h-4 w-4 text-[var(--color-warn)]"
-            aria-hidden="true"
-          />
-          <label
-            htmlFor="compare-district-select"
-            className="text-xs font-medium text-[var(--color-muted)]"
-          >
-            مقارنة مع:
-          </label>
-          <select
-            id="compare-district-select"
-            value={compareDistrictId ?? ""}
-            onChange={(e) =>
-              onChangeCompareDistrict(e.target.value ? e.target.value : null)
-            }
-            className="cursor-pointer rounded-[var(--radius-sm)] border border-[var(--color-border-2)] bg-[var(--color-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text)] focus:border-[var(--color-blue)] focus:outline-none"
-          >
-            <option value="">بدون مقارنة</option>
-            {compareCandidates.map((oasis) => (
-              <option key={oasis.id} value={oasis.id}>
-                {oasis.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
     </section>
   );
 }
