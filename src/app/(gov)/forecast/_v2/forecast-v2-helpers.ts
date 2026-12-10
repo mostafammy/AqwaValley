@@ -5,6 +5,7 @@ import type {
   ForecastSummaryPayload,
   HorizonMonths,
   HumanImpactLedger,
+  OasisComparisonMetrics,
   OasisTriageItem,
   PolicyLevers,
   SimulatedForecastPoint,
@@ -256,6 +257,50 @@ export function computeHumanImpactLedger(
 }
 
 /**
+ * Formats the critical-year transition cleanly for UI display, avoiding absurd
+ * far-future years (e.g. 2657 -> 2657) when depletion is near zero.
+ */
+export function formatCriticalYearShift(ledger: HumanImpactLedger): string {
+  const MAX_DISPLAY_YEAR = 2120;
+  if (
+    !ledger.baselineCriticalYear ||
+    ledger.baselineCriticalYear > MAX_DISPLAY_YEAR
+  ) {
+    return ledger.yearsGained > 0
+      ? `آمن (+${ledger.yearsGained.toFixed(1)} س)`
+      : "آمن (+80 سنة)";
+  }
+
+  if (ledger.yearsGained <= 0 || !ledger.simulatedCriticalYear) {
+    return `سنة ${ledger.baselineCriticalYear}`;
+  }
+
+  const targetLabel =
+    ledger.simulatedCriticalYear > MAX_DISPLAY_YEAR
+      ? "+2120"
+      : String(ledger.simulatedCriticalYear);
+
+  return `${ledger.baselineCriticalYear} → ${targetLabel}`;
+}
+
+/**
+ * Formats the additional years gained badge cleanly without absurd values
+ * like "+270.3 سنة" on ultra-low-depletion districts.
+ */
+export function formatYearsGainedBadge(metrics: SimulationMetrics): string | null {
+  if (metrics.reductionPct <= 0) return null;
+  if (
+    !Number.isFinite(metrics.baseYearsUntilCritical) ||
+    metrics.baseYearsUntilCritical > 80 ||
+    metrics.yearsGained > 50
+  ) {
+    return `حماية +${metrics.reductionPct}%`;
+  }
+  if (metrics.yearsGained <= 0) return null;
+  return `+${metrics.yearsGained.toFixed(1)} سنة إضافية`;
+}
+
+/**
  * Projects baseline + 80%/95% nested confidence fan + simulated conservation curve
  * + optional comparison oasis curve across the selected horizon window.
  */
@@ -270,6 +315,8 @@ export function buildSimulatedSeries(
   const reductionRatio = reductionPct / 100;
   const baseRate = Math.max(0, summary.annualDepletionRateM);
   const maxIndex = Math.min(monthlyPredictions.length, horizonMonths + 1);
+  const primaryStart = monthlyPredictions[0]?.predictedLevel ?? 0;
+  const compareStart = comparePredictions?.[0]?.predictedLevel;
 
   return monthlyPredictions.slice(0, maxIndex).map((point, index) => {
     const yearOffset = index / 12;
@@ -281,6 +328,10 @@ export function buildSimulatedSeries(
     );
 
     const comparePoint = comparePredictions?.[index];
+    const compareDeltaM =
+      comparePoint != null && compareStart != null
+        ? Number((comparePoint.predictedLevel - compareStart).toFixed(2))
+        : undefined;
 
     return {
       date: point.date,
@@ -288,6 +339,9 @@ export function buildSimulatedSeries(
       predictedLevel: point.predictedLevel,
       simulatedLevel,
       compareLevel: comparePoint?.predictedLevel,
+      primaryDeltaM: Number((point.predictedLevel - primaryStart).toFixed(2)),
+      simulatedDeltaM: Number((simulatedLevel - primaryStart).toFixed(2)),
+      compareDeltaM,
       lowerBound: point.lowerBound,
       upperBound: point.upperBound,
       confidenceRange: [point.lowerBound, point.upperBound],
@@ -298,6 +352,48 @@ export function buildSimulatedSeries(
       depthSavedM: savedM,
     };
   });
+}
+
+/** Builds structured side-by-side comparison metrics for two oases. */
+export function buildOasisComparisonMetrics(
+  primary: ForecastSummaryPayload,
+  compare: ForecastSummaryPayload,
+  horizonMonths: HorizonMonths,
+): OasisComparisonMetrics {
+  const horizonYears = horizonMonths / 12;
+  const primaryRate = Math.max(0, primary.annualDepletionRateM);
+  const compareRate = Math.max(0, compare.annualDepletionRateM);
+  const minRate = Math.min(primaryRate, compareRate);
+  const maxRate = Math.max(primaryRate, compareRate);
+
+  const depletionGapPct =
+    minRate > 0
+      ? Math.round(((maxRate - minRate) / minRate) * 100)
+      : maxRate > 0
+        ? 100
+        : 0;
+
+  const fasterDepletingName =
+    Math.abs(primaryRate - compareRate) < 0.01
+      ? null
+      : primaryRate > compareRate
+        ? primary.districtName
+        : compare.districtName;
+
+  return {
+    primaryName: primary.districtName,
+    compareName: compare.districtName,
+    primaryDepthM: primary.currentLevelM,
+    compareDepthM: compare.currentLevelM,
+    primaryDepletionRateM: Number(primaryRate.toFixed(2)),
+    compareDepletionRateM: Number(compareRate.toFixed(2)),
+    primaryScore: clampSustainabilityScore(primary.sustainabilityScore),
+    compareScore: clampSustainabilityScore(compare.sustainabilityScore),
+    primaryHorizonDropM: Number((primaryRate * horizonYears).toFixed(2)),
+    compareHorizonDropM: Number((compareRate * horizonYears).toFixed(2)),
+    fasterDepletingName,
+    depletionGapPct,
+  };
 }
 
 /** Ranks all governorate oases by hydrological urgency (critical first). */
