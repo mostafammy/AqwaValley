@@ -4,7 +4,11 @@ import {
   operatorProcedure,
   viewerProcedure,
 } from "~/server/api/trpc";
+import { getDistrictForecast } from "~/server/services/forecastService";
+import { getDistrictGovernanceSnapshot } from "~/server/services/forecast/forecastGovernanceService";
+
 import { getDistrictAquiferForecastView } from "~/server/services/forecast/districtForecastView";
+
 import { createForecastRuntime } from "~/server/services/forecast/runtime";
 import { requireDistrictAccess } from "~/server/lib/abac";
 
@@ -19,6 +23,13 @@ export const forecastRouter = createTRPCRouter({
       // + SQ13 risk). Falls back to configured aquifer parameters, with
       // provenance returned to the client, when telemetry is unusable.
       return getDistrictAquiferForecastView(ctx.db, input.districtId);
+    }),
+
+  getDistrictGovernance: viewerProcedure
+    .input(z.object({ districtId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await requireDistrictAccess(ctx, input.districtId);
+      return getDistrictGovernanceSnapshot(ctx.db, input.districtId);
     }),
 
   getDistrictAquiferForecast: operatorProcedure
