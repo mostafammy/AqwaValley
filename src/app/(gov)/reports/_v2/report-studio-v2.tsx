@@ -81,18 +81,18 @@ export function ReportStudioV2({
   return (
     <section
       aria-label="استوديو إعداد وإصدار التقارير"
-      className="rounded-[var(--radius-card)] border border-[var(--color-border-card)] bg-white p-5 sm:p-6"
+      className="w-full rounded-[18px] border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(10,22,40,0.05)] sm:p-6"
     >
       <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-[var(--color-blue-light)] p-2 text-[var(--color-blue)]">
+          <div className="rounded-xl bg-[#ebf4fb] p-2 text-[#1d6fa8]">
             <FileText className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-[var(--color-navy)]">
+            <h2 className="text-base font-extrabold text-[#0a1628]">
               استوديو إعداد التقرير
             </h2>
-            <p className="text-xs font-medium text-[var(--color-muted)]">
+            <p className="text-xs font-medium text-slate-600">
               اختر القالب والصيغ والنطاق الجغرافي مع معاينة حية لبنية الوثيقة
             </p>
           </div>
@@ -102,7 +102,7 @@ export function ReportStudioV2({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form onSubmit={handleSubmit} className="space-y-5 lg:col-span-7">
           <div className="space-y-2.5">
-            <label className="text-xs font-extrabold text-[var(--color-navy)]">
+            <label className="text-xs font-extrabold text-[#0a1628]">
               1. نوع التقرير المطلوب
             </label>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -121,32 +121,32 @@ export function ReportStudioV2({
                       setValidationError(null);
                     }}
                     className={cn(
-                      "flex min-h-[44px] items-start gap-3 rounded-xl border p-3.5 text-right transition-colors",
+                      "flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-right transition-colors",
                       isSelected
-                        ? "border-[var(--color-blue)] bg-[var(--color-blue-light)]/50 ring-2 ring-[var(--color-blue)]/15"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50",
+                        ? "border-[#1d6fa8] bg-[#ebf4fb]/60 ring-2 ring-[#1d6fa8]/15"
+                        : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70",
                     )}
                   >
                     <div
                       className={cn(
                         "mt-0.5 rounded-lg p-2",
                         isSelected
-                          ? "bg-[var(--color-blue)] text-white"
-                          : "bg-slate-100 text-[var(--color-muted)]",
+                          ? "bg-[#1d6fa8] text-white"
+                          : "bg-slate-100 text-slate-600",
                       )}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-bold text-[var(--color-navy)]">
+                        <span className="truncate text-sm font-bold text-[#0a1628]">
                           {meta?.label ?? type}
                         </span>
                         {isSelected && (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-blue)]" />
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1d6fa8]" />
                         )}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[var(--color-muted)]">
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                         {meta?.description ?? ""}
                       </p>
                     </div>
@@ -158,7 +158,7 @@ export function ReportStudioV2({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs font-extrabold text-[var(--color-navy)]">
+              <label className="text-xs font-extrabold text-[#0a1628]">
                 2. صيغ التصدير
               </label>
               <div className="flex flex-wrap gap-2">
@@ -171,16 +171,16 @@ export function ReportStudioV2({
                       whileTap={tapFeedback}
                       onClick={() => toggleFormat(format)}
                       className={cn(
-                        "inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase transition-colors",
+                        "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase transition-colors",
                         isSelected
-                          ? "border-[var(--color-blue)] bg-[var(--color-blue-light)] text-[var(--color-blue)]"
-                          : "border-slate-200 bg-white text-[var(--color-muted)] hover:border-slate-300",
+                          ? "border-[#1d6fa8] bg-[#ebf4fb] text-[#135a8a]"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
                       )}
                     >
                       <span
                         className={cn(
                           "h-2 w-2 rounded-full",
-                          isSelected ? "bg-[var(--color-blue)]" : "bg-slate-300",
+                          isSelected ? "bg-[#1d6fa8]" : "bg-slate-300",
                         )}
                       />
                       <span>{format}</span>
@@ -191,7 +191,7 @@ export function ReportStudioV2({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-extrabold text-[var(--color-navy)]">
+              <label className="text-xs font-extrabold text-[#0a1628]">
                 3. النطاق الجغرافي
               </label>
               <div className="relative flex min-h-[44px] rounded-xl bg-slate-100 p-1">
@@ -204,10 +204,8 @@ export function ReportStudioV2({
                       setValidationError(null);
                     }}
                     className={cn(
-                      "relative z-10 flex-1 rounded-lg py-2 text-center text-xs font-bold transition-colors",
-                      scopeType === scope
-                        ? "text-[var(--color-navy)]"
-                        : "text-[var(--color-muted)]",
+                      "relative z-10 flex-1 cursor-pointer rounded-lg py-2 text-center text-xs font-bold transition-colors",
+                      scopeType === scope ? "text-[#0a1628]" : "text-slate-600",
                     )}
                   >
                     {scope === "global" ? "الوطني الشامل" : "مركز محدد"}
@@ -234,7 +232,7 @@ export function ReportStudioV2({
               >
                 <label
                   htmlFor="reports-v2-district-select"
-                  className="text-xs font-bold text-[var(--color-navy)]"
+                  className="text-xs font-bold text-[#0a1628]"
                 >
                   اختر المركز الإداري
                 </label>
@@ -245,7 +243,7 @@ export function ReportStudioV2({
                     setDistrictId(e.target.value);
                     setValidationError(null);
                   }}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-[var(--color-navy)] focus:border-[var(--color-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--color-blue)]/20"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0a1628] focus:border-[#1d6fa8] focus:outline-none focus:ring-2 focus:ring-[#1d6fa8]/20"
                 >
                   <option value="">— اختر المركز —</option>
                   {districts.map((d) => (
@@ -259,8 +257,8 @@ export function ReportStudioV2({
           </AnimatePresence>
 
           {scopeType === "global" && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-[var(--color-warn-bg)]/50 px-3.5 py-2.5 text-xs font-medium text-[var(--color-warn-text)]">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--color-warn)]" />
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-[#fef3e0]/60 px-3.5 py-2.5 text-xs font-semibold text-[#92500a]">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#b45309]" />
               <span>
                 التقارير على النطاق الوطني تتطلب صلاحية مراجع أو مدير نظام (Admin / Auditor).
               </span>
@@ -278,7 +276,7 @@ export function ReportStudioV2({
             type="submit"
             whileTap={tapFeedback}
             disabled={isSubmitting || !reportType}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-blue)] px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1a5f92] disabled:opacity-60"
+            className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1d6fa8] px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#165a8a] disabled:cursor-wait disabled:opacity-80"
           >
             {isSubmitting ? (
               <>
