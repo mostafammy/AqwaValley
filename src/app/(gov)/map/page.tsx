@@ -108,7 +108,7 @@ export default async function MapPage({
   const { district, wellId } = await searchParams;
 
   return (
-    <div className="space-y-4 p-4 md:p-6" dir="rtl">
+    <div className="space-y-4" dir="rtl">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold md:text-3xl">خريطة الآبار</h1>

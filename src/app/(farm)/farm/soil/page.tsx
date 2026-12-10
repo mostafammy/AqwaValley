@@ -13,7 +13,6 @@ import { eq, or } from "drizzle-orm";
 import { SoilGauge } from "./_components/soil-gauge";
 import { type SoilChartSeries } from "./_components/soil-moisture-chart";
 import { SoilMoistureChart } from "./_components/SoilMoistureChartDynamic";
-import { SoilCompositionCard } from "./_components/soil-composition-card";
 import { RefreshButton } from "./_components/refresh-button";
 import { MapPin, Thermometer } from "lucide-react";
 import { SignOutButton } from "~/app/_components/auth/SignOutButton";
@@ -152,7 +151,7 @@ export default async function SoilPage() {
   const refreshKey = Date.now();
 
   return (
-    <div className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-5 sm:space-y-8 sm:px-6 sm:py-6 md:space-y-10 md:p-8" dir="rtl">
+    <div className="w-full space-y-6 sm:space-y-8 md:space-y-10" dir="rtl">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:gap-6 md:flex-row md:items-end">
         <div className="min-w-0">
@@ -166,7 +165,7 @@ export default async function SoilPage() {
             قراءات التربة
           </h1>
           <p className="mt-2 max-w-md text-sm text-slate-500 sm:text-base">
-            بيانات حية من أجهزة الاستشعار للمناطق الزراعية وتحليل مكونات التربة
+            بيانات حية من أجهزة الاستشعار لرطوبة التربة وحرارتها في المناطق الزراعية
           </p>
         </div>
 
@@ -223,8 +222,6 @@ export default async function SoilPage() {
         </div>
 
         <div className="space-y-4 sm:space-y-6 lg:col-span-4">
-          <SoilCompositionCard clay={32} sand={48} silt={20} />
-
           <div className="bg-navy rounded-2xl p-5 text-white sm:rounded-3xl sm:p-6 md:p-8">
             <div className="mb-4 flex items-center gap-3 sm:mb-6">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/10">

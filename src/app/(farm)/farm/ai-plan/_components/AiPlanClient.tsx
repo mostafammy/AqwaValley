@@ -38,7 +38,7 @@ export function AiPlanClient({ farmId, farmName }: AiPlanClientProps) {
 
   return (
     <div
-      className="w-full space-y-5 px-3 py-4 sm:px-5 sm:py-5 md:space-y-10 md:px-8 md:py-6"
+      className="w-full space-y-5 md:space-y-10"
       dir="rtl"
     >
       <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center md:gap-10">

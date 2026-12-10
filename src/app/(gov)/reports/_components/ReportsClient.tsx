@@ -20,7 +20,7 @@ export function ReportsClient({
       initial="hidden"
       animate="show"
       variants={variants.staggerContainer}
-      className="space-y-6 p-4 md:p-6"
+      className="space-y-6"
       dir="rtl"
     >
       <motion.div

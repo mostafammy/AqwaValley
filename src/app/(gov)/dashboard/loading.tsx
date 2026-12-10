@@ -2,7 +2,7 @@ import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export default function DashboardLoading() {
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl" role="status" aria-busy="true">
+    <div className="space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl" role="status" aria-busy="true">
       <span className="sr-only">جاري تحميل لوحة التحكم...</span>
       
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

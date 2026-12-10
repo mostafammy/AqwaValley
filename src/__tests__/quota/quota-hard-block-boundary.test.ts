@@ -8,8 +8,6 @@
  * LAYER: Unit (pure logic, no DB)
  * PRINCIPLES: F.I.R.S.T. - Fast, deterministic, tests contract not implementation
  */
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
-
 import { describe, it, expect } from "vitest";
 
 interface DecisionInput {

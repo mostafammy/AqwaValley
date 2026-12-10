@@ -141,7 +141,7 @@ export function DistrictsV2Client({ districts }: DistrictsV2ClientProps) {
   return (
     <MotionConfig reducedMotion="user">
       <LayoutGroup>
-        <div className="space-y-5" data-testid="districts-v2-root">
+        <div className="flex w-full flex-col gap-5" data-testid="districts-v2-root" dir="rtl">
         {/* Subheader Meta & V2 Indicator */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium text-[var(--color-text-muted)] sm:text-sm tabular-nums">

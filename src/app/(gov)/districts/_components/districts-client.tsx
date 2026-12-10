@@ -57,6 +57,7 @@ export function DistrictsClient({ districts }: DistrictsClientProps) {
 
   return (
     <LayoutGroup>
+      <div className="flex w-full flex-col gap-6" dir="rtl">
       {/* Mobile view: stacked accordion — each district expands to show its wells */}
       <div className="block md:hidden">
         <MobileDistrictAccordion
@@ -92,6 +93,7 @@ export function DistrictsClient({ districts }: DistrictsClientProps) {
         well={expandedWell}
         onClose={() => setExpandedWellId(null)}
       />
+      </div>
     </LayoutGroup>
   );
 }

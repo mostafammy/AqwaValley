@@ -55,7 +55,19 @@ export function ForecastPageClient({
       },
     );
 
-  const { summary, monthlyPredictions, scenarios } = forecast ?? {};
+  const {
+    summary,
+    monthlyPredictions,
+    scenarios,
+    horizons,
+    provenance,
+    modelQuality,
+  } = forecast ?? {};
+
+  const chartData = monthlyPredictions?.map((point) => ({
+    ...point,
+    confidenceBand: [point.lowerBound, point.upperBound] as [number, number],
+  }));
 
   return (
     <div
@@ -107,6 +119,13 @@ export function ForecastPageClient({
                 ))}
               </select>
             </div>
+            {provenance ? (
+              <p className="w-full text-[11px] leading-relaxed text-gray-400 sm:basis-full sm:text-xs">
+                {provenance === "observed"
+                  ? `توقعات مبنية على تحليل انحدار خطي لقراءات منسوب المياه الفعلية${modelQuality ? ` (${modelQuality.sampleCount} نقطة)` : ""}.`
+                  : "توقعات مبنية على معاملات الخزان الجوفي المُعتمدة لعدم توفر قراءات منسوب صالحة."}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
@@ -122,7 +141,7 @@ export function ForecastPageClient({
               <div className="h-[260px] w-full sm:h-[340px] md:h-[400px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
-                    data={isVisible ? monthlyPredictions : []}
+                    data={isVisible ? (chartData ?? []) : []}
                     margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
                   >
                     <defs>
@@ -142,6 +161,24 @@ export function ForecastPageClient({
                           offset="95%"
                           stopColor="#3b82f6"
                           stopOpacity={0}
+                        />
+                      </linearGradient>
+                      <linearGradient
+                        id="colorConfidence"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#93c5fd"
+                          stopOpacity={0.35}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#93c5fd"
+                          stopOpacity={0.08}
                         />
                       </linearGradient>
                     </defs>
@@ -178,6 +215,19 @@ export function ForecastPageClient({
                         border: "1px solid #e2e8f0",
                         fontSize: "12px",
                       }}
+                      formatter={(value, name) => {
+                        if (Array.isArray(value)) {
+                          const [low, high] = value as [unknown, unknown];
+                          return [
+                            `${Number(low).toLocaleString("ar-EG")} – ${Number(high).toLocaleString("ar-EG")} م`,
+                            String(name ?? "نطاق الثقة"),
+                          ];
+                        }
+                        if (typeof value === "number") {
+                          return [`${value.toLocaleString("ar-EG")} م`, String(name ?? "")];
+                        }
+                        return ["-", String(name ?? "")];
+                      }}
                       labelFormatter={(label: unknown) => {
                         if (
                           typeof label === "string" ||
@@ -190,6 +240,16 @@ export function ForecastPageClient({
                         }
                         return "";
                       }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="confidenceBand"
+                      name="نطاق الثقة (80%)"
+                      stroke="none"
+                      fill="url(#colorConfidence)"
+                      fillOpacity={1}
+                      activeDot={false}
+                      isAnimationActive={isVisible}
                     />
                     <Area
                       type="monotone"
@@ -214,6 +274,16 @@ export function ForecastPageClient({
                     />
                   </AreaChart>
                 </ResponsiveContainer>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[11px] text-gray-500 sm:text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#93c5fd]/60" />
+                  نطاق الثقة (80%)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-0.5 w-3 rounded bg-blue-500" />
+                  المنسوب المتوقع
+                </span>
               </div>
             </div>
 
@@ -275,6 +345,55 @@ export function ForecastPageClient({
               </div>
             </div>
           </div>
+
+          {horizons && horizons.length > 0 ? (
+            <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4 md:p-5">
+              <div className="mb-4 flex flex-col gap-1 text-right md:flex-row md:items-center md:justify-between">
+                <h3 className="text-sm leading-snug font-semibold">
+                  آفاق المخاطر (SQ13)
+                </h3>
+                <span className="text-xs font-normal text-gray-400">
+                  توقعات 5 / 10 / 25 سنة
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {horizons.map((horizon) => {
+                  const riskMeta: Record<
+                    string,
+                    { label: string; className: string }
+                  > = {
+                    low: { label: "منخفض", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                    moderate: { label: "متوسط", className: "bg-amber-50 text-amber-700 border-amber-200" },
+                    high: { label: "مرتفع", className: "bg-orange-50 text-orange-700 border-orange-200" },
+                    critical: { label: "حرج", className: "bg-red-50 text-red-700 border-red-200" },
+                  };
+                  const meta = riskMeta[horizon.riskLevel] ?? riskMeta.low;
+                  return (
+                    <div
+                      key={horizon.horizonYears}
+                      className="rounded-lg border border-gray-100 bg-gray-50/60 p-3 text-right"
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${meta?.className ?? ""}`}>
+                          {meta?.label ?? horizon.riskLevel}
+                        </span>
+                        <p className="text-sm font-semibold text-gray-800">
+                          {horizon.horizonYears} سنوات
+                        </p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-900">
+                        {horizon.projectedLevelM.toLocaleString("ar-EG")}
+                        <span className="mr-1 text-xs font-normal text-gray-500">م</span>
+                      </p>
+                      <p className="mt-1 text-[11px] text-gray-500">
+                        إجهاد متوقع: {horizon.projectedStressPct.toLocaleString("ar-EG")}٪
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
 
           <ForecastScenariosTable scenarios={scenarios} />
         </>

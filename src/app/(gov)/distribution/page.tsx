@@ -12,6 +12,7 @@ import {
 } from "./_v2/distribution-v2-helpers";
 import type { DistrictDistributionV2 } from "./_v2/types";
 import { Skeleton } from "~/app/_components/UI/Skeleton";
+import { getMonthlyConsumptionTrend } from "~/server/services/analytics/consumptionTrend";
 
 export const metadata = { title: "توزيع المياه | AquaValley" };
 export const dynamic = "force-dynamic";
@@ -118,20 +119,8 @@ async function getDistrictsWithStats(): Promise<DistrictDistributionV2[]> {
 }
 
 async function getConsumptionTrend() {
-  const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو"];
-  const offsets = [-5000, -3000, -1000, 1000, 3000, 5000];
-
-  return months.map((month, index) => {
-    const baseQuota = 50000;
-    const baseActual = 45000;
-    const trend = offsets[index] ?? 0;
-
-    return {
-      month,
-      quota: Math.round(baseQuota + trend),
-      actual: Math.round(baseActual + trend),
-    };
-  });
+  // Real monthly flow telemetry vs. installed well capacity.
+  return getMonthlyConsumptionTrend(db, 6);
 }
 
 async function DistributionContent() {

@@ -93,7 +93,7 @@ export default async function WellDetailPage({
 
   return (
     <div
-      className="p-4 md:p-6 space-y-6"
+      className="space-y-6"
       dir="rtl"
       style={{ animation: "fadeSlideUp 0.4s ease-out both" }}
     >

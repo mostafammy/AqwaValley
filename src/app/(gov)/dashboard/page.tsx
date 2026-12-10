@@ -15,10 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default function GovDashboardPage() {
   return (
-    <StaggerContainer
-      className="space-y-6 p-4 md:p-6 lg:space-y-8 lg:p-8"
-      dir="rtl"
-    >
+    <StaggerContainer className="space-y-6 lg:space-y-8" dir="rtl">
       {/* Header */}
       <StaggerItem>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">

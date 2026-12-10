@@ -45,7 +45,7 @@ export function IrrigateClient({ farmId, farmName }: IrrigateClientProps) {
 
   return (
     <div
-      className="space-y-5 px-3 sm:space-y-6 sm:px-5 md:space-y-8 md:px-6"
+      className="space-y-5 sm:space-y-6 md:space-y-8"
       dir="rtl"
     >
       <IrrigateHeader

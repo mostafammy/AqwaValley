@@ -2,7 +2,7 @@ import { Skeleton } from "~/app/_components/UI/Skeleton";
 
 export default function AlertsLoadingPage() {
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl">
+    <div className="space-y-4 md:space-y-8 animate-in fade-in duration-500" dir="rtl">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>

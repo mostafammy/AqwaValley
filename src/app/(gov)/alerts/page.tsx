@@ -45,7 +45,7 @@ export default async function AlertsPage({
 
   return (
     <div
-      className="flex w-full flex-col gap-2 space-y-5 px-3 py-4 sm:px-5 sm:py-5 md:space-y-6 md:p-6"
+      className="flex w-full flex-col gap-2 space-y-5 md:space-y-6"
       dir="rtl"
       style={{ animation: "fadeSlideUp 0.4s ease-out both" }}
     >
