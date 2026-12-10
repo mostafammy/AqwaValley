@@ -54,6 +54,7 @@ describe("forecastGovernanceService", () => {
     expect(snapshot.risk.compositeLevel).toBe("critical");
     expect(snapshot.risk.reasonCodes).toContain("DEPLETION_RATE_CRITICAL");
     expect(snapshot.model.slope).toBe(1.65);
+    expect(snapshot.hydrologyInputs.annualDepletionRateM).toBe(1.65);
   });
 
   it("maps persisted ML model, risk flag, and run telemetry when present", async () => {
