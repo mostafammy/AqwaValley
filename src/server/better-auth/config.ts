@@ -9,9 +9,24 @@ import {
 } from "../../lib/national-id";
 import { env } from "../../env";
 import { db } from "../db";
+import { resolveAuthBaseURL, resolveTrustedOrigins } from "./origins";
 
 export const auth = betterAuth({
-  baseURL: env.BETTER_AUTH_URL,
+  baseURL: resolveAuthBaseURL({
+    betterAuthUrl: env.BETTER_AUTH_URL,
+    vercelEnv: process.env.VERCEL_ENV,
+    vercelUrl: process.env.VERCEL_URL,
+    vercelProductionUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  }),
+  trustedOrigins: () =>
+    resolveTrustedOrigins({
+      betterAuthUrl: env.BETTER_AUTH_URL,
+      appUrl: env.APP_URL,
+      vercelUrl: process.env.VERCEL_URL,
+      vercelBranchUrl: process.env.VERCEL_BRANCH_URL,
+      vercelProductionUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+      extraTrustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS,
+    }),
   database: drizzleAdapter(db, {
     provider: "pg", // or "pg" or "mysql"
   }),
