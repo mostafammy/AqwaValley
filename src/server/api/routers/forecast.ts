@@ -4,7 +4,6 @@ import {
   operatorProcedure,
   viewerProcedure,
 } from "~/server/api/trpc";
-import { getDistrictForecast } from "~/server/services/forecastService";
 import { getDistrictGovernanceSnapshot } from "~/server/services/forecast/forecastGovernanceService";
 
 import { getDistrictAquiferForecastView } from "~/server/services/forecast/districtForecastView";
